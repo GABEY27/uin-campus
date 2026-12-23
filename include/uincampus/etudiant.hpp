@@ -32,7 +32,8 @@ public:
     [[nodiscard]] const std::string& prenom() const;
     [[nodiscard]] std::string nomComplet() const;
 
-    void enregistrer(const UE& ue, Note note);
+       // Paramètre puits : l'UE est déplacée dans le vecteur.
+    void enregistrerResultat(UE ue, Note note);
 
     [[nodiscard]] const std::vector<ResultatUE>& resultats() const;
     [[nodiscard]] bool aDesResultats() const;

@@ -21,7 +21,7 @@ Etudiant::Etudiant(Identite identite) : identite_(std::move(identite)) {
 Etudiant::Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats)
     : Etudiant(std::move(identite)) {
     for (const auto& r : resultats) {
-        enregistrer(r.ue, r.note);
+               enregistrerResultat(r.ue, r.note);
     }
 }
 
@@ -33,14 +33,15 @@ std::string Etudiant::nomComplet() const {
     return identite_.prenom + " " + identite_.nom;
 }
 
-void Etudiant::enregistrer(const UE& ue, Note note) {
+void Etudiant::enregistrerResultat(UE ue, Note note) {
     for (auto& r : resultats_) {
         if (r.ue == ue) {
+            r.ue = std::move(ue);
             r.note = note;
             return;
         }
     }
-    resultats_.push_back(ResultatUE{ue, note});
+    resultats_.push_back(ResultatUE{std::move(ue), note});
 }
 
 const std::vector<ResultatUE>& Etudiant::resultats() const { return resultats_; }
