@@ -1,53 +1,50 @@
 #include "uincampus/etudiant.hpp"
 #include "uincampus/calculs.hpp"
 
-#include <algorithm>
 #include <stdexcept>
+#include <utility>
 
 namespace uin {
 
-Etudiant::Etudiant(std::string matricule, std::string nom, std::string prenom)
-    : matricule_(std::move(matricule)),
-      nom_(std::move(nom)),
-      prenom_(std::move(prenom)) {
-    if (matricule_.empty()) {
+Etudiant::Etudiant(Identite identite) : identite_(std::move(identite)) {
+    if (identite_.matricule.empty()) {
         throw std::invalid_argument("Le matricule ne doit pas etre vide");
     }
-    if (nom_.empty()) {
+    if (identite_.nom.empty()) {
         throw std::invalid_argument("Le nom ne doit pas etre vide");
     }
-    if (prenom_.empty()) {
+    if (identite_.prenom.empty()) {
         throw std::invalid_argument("Le prenom ne doit pas etre vide");
     }
 }
 
-const std::string& Etudiant::matricule() const { return matricule_; }
-const std::string& Etudiant::nom() const { return nom_; }
-const std::string& Etudiant::prenom() const { return prenom_; }
-
-std::string Etudiant::nomComplet() const {
-    return prenom_ + " " + nom_;
+Etudiant::Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats)
+    : Etudiant(std::move(identite)) {
+    for (const auto& r : resultats) {
+        enregistrer(r.ue, r.note);
+    }
 }
 
-void Etudiant::enregistrerResultat(UE ue, Note note) {
-    // Si le code existe déjà -> on remplace la note (pas de doublon)
+const std::string& Etudiant::matricule() const { return identite_.matricule; }
+const std::string& Etudiant::nom() const { return identite_.nom; }
+const std::string& Etudiant::prenom() const { return identite_.prenom; }
+
+std::string Etudiant::nomComplet() const {
+    return identite_.prenom + " " + identite_.nom;
+}
+
+void Etudiant::enregistrer(const UE& ue, Note note) {
     for (auto& r : resultats_) {
         if (r.ue == ue) {
             r.note = note;
             return;
         }
     }
-    // Sinon on ajoute
-    resultats_.push_back(ResultatUE{std::move(ue), note});
+    resultats_.push_back(ResultatUE{ue, note});
 }
 
-const std::vector<ResultatUE>& Etudiant::resultats() const {
-    return resultats_;
-}
-
-bool Etudiant::aDesResultats() const {
-    return !resultats_.empty();
-}
+const std::vector<ResultatUE>& Etudiant::resultats() const { return resultats_; }
+bool Etudiant::aDesResultats() const { return !resultats_.empty(); }
 
 double Etudiant::moyenne() const {
     if (resultats_.empty()) return 0.0;
@@ -55,7 +52,7 @@ double Etudiant::moyenne() const {
     std::vector<double> coeffs;
     for (const auto& r : resultats_) {
         notes.push_back(r.note.valeur());
-        coeffs.push_back(static_cast<double>(r.ue.coefficient()));
+        coeffs.push_back(r.ue.coefficient());
     }
     return uin::moyenne(notes, coeffs);
 }
@@ -74,8 +71,6 @@ int Etudiant::creditsObtenus() const {
     return total;
 }
 
-Mention Etudiant::mention() const {
-    return mentionPour(moyenne());
-}
+Mention Etudiant::mention() const { return mentionPour(moyenne()); }
 
 } // namespace uin

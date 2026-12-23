@@ -9,28 +9,29 @@ int main() {
         std::println("Version {}", uin::version());
         std::println("------------------------------------------");
 
-        // --- Saisie étudiant ---
         std::string matricule = uin::lireTexteNonVide("Matricule : ");
         std::string nom = uin::lireTexteNonVide("Nom : ");
         std::string prenom = uin::lireTexteNonVide("Prenom : ");
 
-        uin::Etudiant etudiant{matricule, nom, prenom};
+        uin::Etudiant etudiant{{.matricule = matricule, .nom = nom, .prenom = prenom}};
 
-        // --- Saisie des UE ---
         int nbUE = uin::lireEntier("Nombre d'UE (1-10) : ", 1, 10);
         for (int i = 0; i < nbUE; ++i) {
             std::println("\n--- UE {} ---", i + 1);
             std::string code = uin::lireTexteNonVide("Code UE : ");
             std::string intitule = uin::lireTexteNonVide("Intitule : ");
-            int coeff = uin::lireEntier("Coefficient (1-10) : ", 1, 10);
             int credits = uin::lireEntier("Credits (1-30) : ", 1, 30);
+            double coefficient = uin::lireDouble(
+                "Coefficient (0 = egal aux credits) : ", 0.0, 30.0);
             uin::Note note = uin::lireNote("Note (0-20) : ");
 
-            uin::UE ue{code, intitule, coeff, credits};
-            etudiant.enregistrerResultat(ue, note);
+            if (coefficient == 0.0) {
+                etudiant.enregistrer(uin::UE{code, intitule, credits}, note);
+            } else {
+                etudiant.enregistrer(uin::UE{code, intitule, credits, coefficient}, note);
+            }
         }
 
-        // --- Relevé : main ne calcule RIEN, il demande aux objets ---
         std::println("\n========== RELEVE DE NOTES ==========");
         std::println("Etudiant : {} ({})", etudiant.nomComplet(), etudiant.matricule());
         std::println("------------------------------------------");

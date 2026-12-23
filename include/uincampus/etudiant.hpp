@@ -3,6 +3,7 @@
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
 
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -15,14 +16,23 @@ struct ResultatUE {
 
 class Etudiant {
 public:
-    Etudiant(std::string matricule, std::string nom, std::string prenom);
+    struct Identite {
+        std::string matricule;
+        std::string nom;
+        std::string prenom;
+    };
+
+    explicit Etudiant(Identite identite);
+
+    // Délègue au constructeur ci-dessus, puis enregistre chaque résultat.
+    Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
     [[nodiscard]] const std::string& matricule() const;
     [[nodiscard]] const std::string& nom() const;
     [[nodiscard]] const std::string& prenom() const;
     [[nodiscard]] std::string nomComplet() const;
 
-    void enregistrerResultat(UE ue, Note note);
+    void enregistrer(const UE& ue, Note note);
 
     [[nodiscard]] const std::vector<ResultatUE>& resultats() const;
     [[nodiscard]] bool aDesResultats() const;
@@ -32,9 +42,7 @@ public:
     [[nodiscard]] Mention mention() const;
 
 private:
-    std::string matricule_;
-    std::string nom_;
-    std::string prenom_;
+    Identite identite_;
     std::vector<ResultatUE> resultats_;
 };
 
