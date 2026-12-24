@@ -1,4 +1,5 @@
 #pragma once
+#include "uincampus/matricule.hpp"
 #include "uincampus/note.hpp"
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
@@ -17,7 +18,7 @@ struct ResultatUE {
 class Etudiant {
 public:
     struct Identite {
-        std::string matricule;
+        Matricule matricule;
         std::string nom;
         std::string prenom;
     };
@@ -27,12 +28,12 @@ public:
     // Délègue au constructeur ci-dessus, puis enregistre chaque résultat.
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
-    [[nodiscard]] const std::string& matricule() const;
+    [[nodiscard]] const Matricule& matricule() const;
     [[nodiscard]] const std::string& nom() const;
     [[nodiscard]] const std::string& prenom() const;
     [[nodiscard]] std::string nomComplet() const;
 
-       // Paramètre puits : l'UE est déplacée dans le vecteur.
+    // Paramètre puits : l'UE est déplacée dans le vecteur.
     void enregistrerResultat(UE ue, Note note);
 
     [[nodiscard]] const std::vector<ResultatUE>& resultats() const;

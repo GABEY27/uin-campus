@@ -18,7 +18,7 @@ uin::UE saisirUE() {
 }
 
 void afficherReleve(const uin::Etudiant& etudiant) {
-    std::println("\n--- {} ({}) ---", etudiant.nomComplet(), etudiant.matricule());
+    std::println("\n--- {} ({}) ---", etudiant.nomComplet(), etudiant.matricule().valeur());
     for (const auto& r : etudiant.resultats()) {
         std::println("{} - {} | coeff {} | {} credits | note : {} {}",
             r.ue.code(), r.ue.intitule(), r.ue.coefficient(), r.ue.credits(),
@@ -40,6 +40,7 @@ int main() {
         std::string nomPromotion = uin::lireTexteNonVide("Nom de la promotion : ");
         int annee = uin::lireEntier("Annee (ex. 2026) : ", 2000, 2100);
         uin::Promotion promotion{nomPromotion, annee};
+        uin::Matricule::Generateur generateur{annee};
 
         int nbUE = uin::lireEntier("Nombre d'UE (1-10) : ", 1, 10);
         std::vector<uin::UE> catalogue;
@@ -51,7 +52,18 @@ int main() {
         int nbEtudiants = uin::lireEntier("\nNombre d'etudiants (1-50) : ", 1, 50);
         for (int i = 0; i < nbEtudiants; ++i) {
             std::println("\n--- Etudiant {} ---", i + 1);
-            std::string matricule = uin::lireTexteNonVide("Matricule : ");
+
+            std::string saisie = uin::lireTexte("Matricule (Entree = automatique) : ");
+            uin::Matricule matricule = saisie.empty()
+                ? generateur.prochain()
+                : uin::Matricule{saisie};
+            std::println("Matricule attribue : {}", matricule.valeur());
+
+            if (promotion.chercher(matricule.valeur()) != nullptr) {
+                std::println("Deja inscrit, etudiant ignore.");
+                continue;
+            }
+
             std::string nom = uin::lireTexteNonVide("Nom : ");
             std::string prenom = uin::lireTexteNonVide("Prenom : ");
 
@@ -69,9 +81,10 @@ int main() {
         }
 
         std::println("\n========== CLASSEMENT ==========");
-        int rang = 1;
-        for (const uin::Etudiant* e : promotion.classement()) {
-            std::println("{}. {} ({}) : {:.2f}", rang++, e->nomComplet(), e->matricule(), e->moyenne());
+        for (const auto& ligne : promotion.classement()) {
+            const uin::Etudiant* e = ligne.etudiant;
+            std::println("{}. {} ({}) : {:.2f}", ligne.rang, e->nomComplet(),
+                         e->matricule().valeur(), e->moyenne());
         }
 
         return 0;

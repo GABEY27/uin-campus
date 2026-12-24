@@ -1,14 +1,13 @@
 #include "uincampus/promotion.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
 
 namespace uin {
 
-// Règle du zéro : les déplacements générés doivent être noexcept,
-// sinon vector recopierait tout à chaque réallocation.
 static_assert(std::is_nothrow_move_constructible_v<Note>);
 static_assert(std::is_nothrow_move_constructible_v<UE>);
 static_assert(std::is_nothrow_move_constructible_v<Etudiant>);
@@ -29,29 +28,32 @@ std::size_t Promotion::taille() const { return etudiants_.size(); }
 const std::vector<Etudiant>& Promotion::etudiants() const { return etudiants_; }
 
 void Promotion::inscrire(Etudiant etudiant) {
-    if (chercher(etudiant.matricule()) != nullptr) {
-        return;
+    if (etudiants_.size() >= effectifMax) {
+        throw std::runtime_error("Effectif maximal atteint");
+    }
+    if (chercher(etudiant.matricule().valeur()) != nullptr) {
+        throw std::invalid_argument("Matricule deja inscrit : " + etudiant.matricule().valeur());
     }
     etudiants_.push_back(std::move(etudiant));
 }
 
 const Etudiant* Promotion::chercher(const std::string& matricule) const {
     for (const auto& e : etudiants_) {
-        if (e.matricule() == matricule) return &e;
+        if (e.matricule().valeur() == matricule) return &e;
     }
     return nullptr;
 }
 
 Etudiant* Promotion::chercher(const std::string& matricule) {
     for (auto& e : etudiants_) {
-        if (e.matricule() == matricule) return &e;
+        if (e.matricule().valeur() == matricule) return &e;
     }
     return nullptr;
 }
 
 bool Promotion::retirer(const std::string& matricule) {
     for (std::size_t i = 0; i < etudiants_.size(); ++i) {
-        if (etudiants_[i].matricule() == matricule) {
+        if (etudiants_[i].matricule().valeur() == matricule) {
             etudiants_[i] = std::move(etudiants_.back());
             etudiants_.pop_back();
             return true;
@@ -60,7 +62,7 @@ bool Promotion::retirer(const std::string& matricule) {
     return false;
 }
 
-std::vector<const Etudiant*> Promotion::classement() const {
+std::vector<Promotion::LigneClassement> Promotion::classement() const {
     std::vector<const Etudiant*> ordre;
     ordre.reserve(etudiants_.size());
     for (const auto& e : etudiants_) ordre.push_back(&e);
@@ -68,7 +70,20 @@ std::vector<const Etudiant*> Promotion::classement() const {
                      [](const Etudiant* a, const Etudiant* b) {
                          return a->moyenne() > b->moyenne();
                      });
-    return ordre;
+
+    std::vector<LigneClassement> lignes;
+    lignes.reserve(ordre.size());
+    for (std::size_t i = 0; i < ordre.size(); ++i) {
+        int rang = static_cast<int>(i) + 1;
+        if (i > 0) {
+            double ecart = std::abs(ordre[i]->moyenne() - ordre[i - 1]->moyenne());
+            if (ecart < 0.005) {
+                rang = lignes.back().rang;
+            }
+        }
+        lignes.push_back(LigneClassement{rang, ordre[i]});
+    }
+    return lignes;
 }
 
 } // namespace uin

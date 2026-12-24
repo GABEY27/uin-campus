@@ -9,6 +9,15 @@ namespace uin {
 
 class Promotion {
 public:
+    // Constante de classe : une seule valeur pour toutes les promotions.
+    static constexpr std::size_t effectifMax = 200;
+
+    // Type imbriqué : une ligne du classement, rang ex æquo compris.
+    struct LigneClassement {
+        int rang;
+        const Etudiant* etudiant;
+    };
+
     Promotion(std::string nom, int annee);
 
     [[nodiscard]] const std::string& nom() const;
@@ -16,19 +25,16 @@ public:
     [[nodiscard]] std::size_t taille() const;
     [[nodiscard]] const std::vector<Etudiant>& etudiants() const;
 
-    // Paramètre puits : l'étudiant est déplacé dans la promotion.
-    // Matricule déjà présent : ignoré, aucun doublon.
+    // Paramètre puits. Lève si matricule déjà présent ou effectif plein.
     void inscrire(Etudiant etudiant);
 
     [[nodiscard]] const Etudiant* chercher(const std::string& matricule) const;
     [[nodiscard]] Etudiant* chercher(const std::string& matricule);
 
-    // Retrait par déplacement : le dernier prend la place du retiré.
     bool retirer(const std::string& matricule);
 
-    // Pointeurs triés par moyenne décroissante, sans copier les étudiants.
-    // À égalité, l'ordre de saisie est conservé (tri stable).
-    [[nodiscard]] std::vector<const Etudiant*> classement() const;
+    // Rang ex æquo au centième : 1, 2, 2, 4.
+    [[nodiscard]] std::vector<LigneClassement> classement() const;
 
 private:
     std::string nom_;

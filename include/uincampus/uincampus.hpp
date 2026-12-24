@@ -7,3 +7,4 @@
 #include "uincampus/saisie.hpp"
 #include "uincampus/ue.hpp"
 #include "uincampus/version.hpp"
+#include "uincampus/matricule.hpp"

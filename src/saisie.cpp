@@ -2,6 +2,7 @@
 #include "uincampus/regles.hpp"
 #include <iostream>
 #include <limits>
+#include <print>
 
 namespace uin {
 
@@ -56,10 +57,18 @@ std::string lireTexteNonVide(const std::string& invite) {
         std::cout << "Texte vide. Reessayez.\n";
     }
 }
-
 Note lireNote(const std::string& invite) {
     double v = lireDouble(invite, noteMin, noteMax);
     return Note{v};
+}
+
+std::string lireTexte(const std::string& invite) {
+    std::print("{}", invite);
+    std::string ligne;
+    if (!std::getline(std::cin, ligne)) {
+        throw std::runtime_error("Fin de saisie inattendue");
+    }
+    return ligne;
 }
 
 } // namespace uin
