@@ -4,7 +4,9 @@
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
 
+#include <compare>
 #include <initializer_list>
+#include <ostream>
 #include <string>
 #include <vector>
 
@@ -24,8 +26,6 @@ public:
     };
 
     explicit Etudiant(Identite identite);
-
-    // Délègue au constructeur ci-dessus, puis enregistre chaque résultat.
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
     [[nodiscard]] const Matricule& matricule() const;
@@ -33,7 +33,6 @@ public:
     [[nodiscard]] const std::string& prenom() const;
     [[nodiscard]] std::string nomComplet() const;
 
-    // Paramètre puits : l'UE est déplacée dans le vecteur.
     void enregistrerResultat(UE ue, Note note);
 
     [[nodiscard]] const std::vector<ResultatUE>& resultats() const;
@@ -42,6 +41,19 @@ public:
     [[nodiscard]] int creditsInscrits() const;
     [[nodiscard]] int creditsObtenus() const;
     [[nodiscard]] Mention mention() const;
+
+    // Identité = matricule uniquement.
+    [[nodiscard]] bool operator==(const Etudiant& autre) const {
+        return identite_.matricule == autre.identite_.matricule;
+    }
+    [[nodiscard]] auto operator<=>(const Etudiant& autre) const {
+        return identite_.matricule <=> autre.identite_.matricule;
+    }
+
+    friend std::ostream& operator<<(std::ostream& os, const Etudiant& etudiant) {
+        return os << etudiant.identite_.matricule << " - "
+                  << etudiant.identite_.nom << ' ' << etudiant.identite_.prenom;
+    }
 
 private:
     Identite identite_;
