@@ -41,6 +41,7 @@ add_library(uincampus_core
     src/administratif.cpp
     src/saisie.cpp
     src/promotion.cpp
+    src/semestre.cpp
     src/matricule.cpp
 )
 target_include_directories(uincampus_core PUBLIC ${PROJECT_SOURCE_DIR}/include)

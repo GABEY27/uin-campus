@@ -1,10 +1,8 @@
 #include "uincampus/uincampus.hpp"
 
-#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <print>
-#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -63,8 +61,8 @@ void afficherReleve(const uin::Etudiant& etudiant) {
     std::println("\n--- {} ({}) ---", etudiant.nomComplet(), etudiant.matricule());
     for (const auto& r : etudiant.resultats()) {
         std::println("{} - {} | {} | coeff {} | {} credits | note : {} {}",
-            r.ue.code(), r.ue.intitule(), r.ue.mode().libelle(),
-            r.ue.coefficient(), r.ue.credits(),
+            r.ue->code(), r.ue->intitule(), r.ue->mode().libelle(),
+            r.ue->coefficient(), r.ue->credits(),
             r.note, r.note.estValidee() ? "Validee" : "Non validee");
     }
     std::println("Moyenne : {:.2f} | Mention : {} | Credits : {}/{}",
@@ -85,16 +83,22 @@ int main() {
         uin::Promotion promotion{nomPromotion, annee};
         uin::Matricule::Generateur generateur{annee};
 
+        std::string nomSemestre = uin::lireTexteNonVide("Nom du semestre : ");
+        int numeroSemestre = uin::lireEntier("Numero de semestre (1-10) : ", 1, 10);
+        uin::Semestre semestre{nomSemestre, numeroSemestre};
+
         uin::Enseignant responsable = saisirEnseignant();
         uin::Administratif agent = saisirAdministratif();
 
         int nbUE = uin::lireEntier("\nNombre d'UE (1-10) : ", 1, 10);
-        std::vector<uin::UE> catalogue;
         for (int i = 0; i < nbUE; ++i) {
             std::println("\n--- UE {} ---", i + 1);
-            catalogue.push_back(saisirUE());
-            responsable.attribuerUE(catalogue.back());
+            auto ue = semestre.ajouterUE(saisirUE());
+            responsable.attribuerUE(ue);
         }
+        std::println("\nProgramme {} S{} : {} UE, {} credits",
+                     semestre.nom(), semestre.numero(),
+                     semestre.ues().size(), semestre.totalCredits());
 
         int nbEtudiants = uin::lireEntier("\nNombre d'etudiants (1-50) : ", 1, 50);
         for (int i = 0; i < nbEtudiants; ++i) {
@@ -111,14 +115,14 @@ int main() {
             std::string nom = uin::lireTexteNonVide("Nom : ");
             std::string prenom = uin::lireTexteNonVide("Prenom : ");
             uin::Etudiant etudiant{{.matricule = matricule, .nom = nom, .prenom = prenom}};
-            for (const auto& ue : catalogue) {
-                std::println("UE {} ({})", ue.code(), ue.mode().libelle());
+            for (const auto& ue : semestre.ues()) {
+                std::println("UE {} ({})", ue->code(), ue->mode().libelle());
                 std::vector<uin::Note> epreuves;
-                for (const std::string& nomEpreuve : ue.mode().nomsEpreuves()) {
+                for (const std::string& nomEpreuve : ue->mode().nomsEpreuves()) {
                     epreuves.push_back(
                         uin::lireNote("  Note " + nomEpreuve + " (0-20) : "));
                 }
-                uin::Note note = ue.calculerNote(epreuves);
+                uin::Note note = ue->calculerNote(epreuves);
                 std::println("  Note calculee : {}", note);
                 etudiant.enregistrerResultat(ue, note);
             }
@@ -138,23 +142,15 @@ int main() {
         }
 
         std::println("\n========== SIGNATURES ==========");
-        std::println("Responsable pedagogique : {} ({}, {})",
-                     responsable.nomComplet(), uin::libelle(responsable.grade()),
-                     responsable.departement());
         std::print("Visa du responsable : ");
         afficherSignataire(responsable);
-        std::println("Agent de scolarite : {} ({}, {})",
-                     agent.nomComplet(), agent.fonction(), agent.service());
         std::print("Visa de l'agent : ");
         afficherSignataire(agent);
 
-        std::println("\n========== ANNUAIRE ==========");
-        std::vector<const uin::Personne*> annuaire{&responsable, &agent};
-        for (const auto& etudiant : promotion.etudiants()) {
-            annuaire.push_back(&etudiant);
-        }
-        for (const uin::Personne* personne : annuaire) {
-            std::println("{} [{}]", personne->nomComplet(), personne->statut());
+        std::println("\n========== PARTAGE DES UE ==========");
+        for (const auto& ue : semestre.ues()) {
+            std::println("{} partagee par {} proprietaire(s)",
+                         ue->code(), ue.use_count());
         }
 
         return 0;

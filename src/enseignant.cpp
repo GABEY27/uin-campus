@@ -1,5 +1,6 @@
 #include "uincampus/enseignant.hpp"
 
+#include <stdexcept>
 #include <utility>
 
 namespace uin {
@@ -33,15 +34,18 @@ Enseignant::Enseignant(EtatCivil etatCivil, Grade grade, std::string departement
 
 Grade Enseignant::grade() const { return grade_; }
 const std::string& Enseignant::departement() const { return departement_; }
-const std::vector<UE>& Enseignant::ues() const { return ues_; }
+const std::vector<std::shared_ptr<const UE>>& Enseignant::ues() const { return ues_; }
 
 std::string Enseignant::nomComplet() const {
     return std::string{titre(grade_)} + " " + Personne::nomComplet();
 }
 
-void Enseignant::attribuerUE(UE ue) {
+void Enseignant::attribuerUE(std::shared_ptr<const UE> ue) {
+    if (!ue) {
+        throw std::invalid_argument("L'UE attribuee ne doit pas etre nulle");
+    }
     for (auto& existante : ues_) {
-        if (existante == ue) {
+        if (existante->code() == ue->code()) {
             existante = std::move(ue);
             return;
         }

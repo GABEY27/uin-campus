@@ -2,6 +2,7 @@
 #include "uincampus/personne.hpp"
 #include "uincampus/ue.hpp"
 
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -24,17 +25,17 @@ public:
 
     [[nodiscard]] Grade grade() const;
     [[nodiscard]] const std::string& departement() const;
-    [[nodiscard]] const std::vector<UE>& ues() const;
+    [[nodiscard]] const std::vector<std::shared_ptr<const UE>>& ues() const;
 
     [[nodiscard]] std::string nomComplet() const override;
     [[nodiscard]] std::string_view statut() const override { return "Enseignant"; }
 
-    void attribuerUE(UE ue);
+    void attribuerUE(std::shared_ptr<const UE> ue);
 
 private:
     Grade grade_;
     std::string departement_;
-    std::vector<UE> ues_;
+    std::vector<std::shared_ptr<const UE>> ues_;
 };
 
 } // namespace uin

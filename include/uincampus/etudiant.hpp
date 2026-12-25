@@ -7,6 +7,7 @@
 
 #include <compare>
 #include <initializer_list>
+#include <memory>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -15,7 +16,7 @@
 namespace uin {
 
 struct ResultatUE {
-    UE ue;
+    std::shared_ptr<const UE> ue;
     Note note;
 };
 
@@ -33,7 +34,8 @@ public:
     [[nodiscard]] std::string_view statut() const override { return "Etudiant"; }
     [[nodiscard]] const Matricule& matricule() const;
 
-    void enregistrerResultat(UE ue, Note note);
+    // L'UE est partagee avec le programme du semestre, pas copiee.
+    void enregistrerResultat(std::shared_ptr<const UE> ue, Note note);
 
     [[nodiscard]] const std::vector<ResultatUE>& resultats() const;
     [[nodiscard]] bool aDesResultats() const;
