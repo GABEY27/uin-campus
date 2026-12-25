@@ -5,6 +5,7 @@
 
 namespace uin {
 
+// Classe de base abstraite et polymorphe.
 class Personne {
 public:
     struct EtatCivil {
@@ -12,16 +13,20 @@ public:
         std::string prenom;
     };
 
+    virtual ~Personne() = default;
+
     [[nodiscard]] const std::string& nom() const;
     [[nodiscard]] const std::string& prenom() const;
-    [[nodiscard]] std::string nomComplet() const;
+
+    // Virtuelle : les derivees peuvent ajouter un titre.
+    [[nodiscard]] virtual std::string nomComplet() const;
+
+    // Virtuelle pure : chaque derivee dit son statut.
+    [[nodiscard]] virtual std::string_view statut() const = 0;
 
 protected:
     explicit Personne(EtatCivil etatCivil);
-    ~Personne() = default;
 
-    // Le destructeur declare ci-dessus bloque la generation
-    // automatique du deplacement : on le redeclare a la main.
     Personne(const Personne&) = default;
     Personne& operator=(const Personne&) = default;
     Personne(Personne&&) noexcept = default;

@@ -34,6 +34,7 @@ add_library(uincampus_core
     src/regles.cpp
     src/calculs.cpp
     src/ue.cpp
+    src/mode_evaluation.cpp
     src/personne.cpp
     src/etudiant.cpp
     src/enseignant.cpp

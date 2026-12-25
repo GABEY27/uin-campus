@@ -4,6 +4,7 @@
 #include "uincampus/enseignant.hpp"
 #include "uincampus/etudiant.hpp"
 #include "uincampus/matricule.hpp"
+#include "uincampus/mode_evaluation.hpp"
 #include "uincampus/note.hpp"
 #include "uincampus/personne.hpp"
 #include "uincampus/promotion.hpp"

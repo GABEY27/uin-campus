@@ -2,14 +2,17 @@
 #include "uincampus/personne.hpp"
 
 #include <string>
+#include <string_view>
 
 namespace uin {
 
-// final : personne ne peut heriter d'Administratif.
 class Administratif final : public Personne {
 public:
     Administratif(EtatCivil etatCivil, std::string service, std::string fonction);
 
+    [[nodiscard]] std::string_view statut() const override {
+        return "Personnel administratif";
+    }
     [[nodiscard]] const std::string& service() const;
     [[nodiscard]] const std::string& fonction() const;
 

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <memory>
 #include <print>
 #include <sstream>
 #include <utility>
@@ -9,15 +10,29 @@
 
 namespace {
 
+std::unique_ptr<uin::ModeEvaluation> saisirMode() {
+    std::println("Mode : 1=Examen seul 2=Controle continu et examen 3=Moyenne des devoirs");
+    int choix = uin::lireEntier("Mode (1-3) : ", 1, 3);
+    if (choix == 2) {
+        double poids = uin::lireDouble("Poids du controle continu (0 a 1, ex. 0.4) : ", 0.0, 1.0);
+        return std::make_unique<uin::ControleContinuEtExamen>(poids);
+    }
+    if (choix == 3) {
+        int nombre = uin::lireEntier("Nombre de devoirs (1-10) : ", 1, 10);
+        return std::make_unique<uin::MoyenneDesDevoirs>(static_cast<std::size_t>(nombre));
+    }
+    return std::make_unique<uin::ExamenSeul>();
+}
+
 uin::UE saisirUE() {
     std::string code = uin::lireTexteNonVide("Code UE : ");
     std::string intitule = uin::lireTexteNonVide("Intitule : ");
     int credits = uin::lireEntier("Credits (1-30) : ", 1, 30);
     double coefficient = uin::lireDouble("Coefficient (0 = egal aux credits) : ", 0.0, 30.0);
     if (coefficient == 0.0) {
-        return uin::UE{code, intitule, credits};
+        coefficient = static_cast<double>(credits);
     }
-    return uin::UE{code, intitule, credits, coefficient};
+    return uin::UE{code, intitule, credits, coefficient, saisirMode()};
 }
 
 uin::Enseignant saisirEnseignant() {
@@ -40,53 +55,21 @@ uin::Administratif saisirAdministratif() {
     return uin::Administratif{{.nom = nom, .prenom = prenom}, service, fonction};
 }
 
-// Recoit n'importe quelle Personne : Etudiant, Enseignant, Administratif.
-// Sans virtual, c'est Personne::nomComplet() qui est appele, sans le titre.
 void afficherSignataire(const uin::Personne& personne) {
-    std::println("{}", personne.nomComplet());
+    std::println("{} [{}]", personne.nomComplet(), personne.statut());
 }
 
 void afficherReleve(const uin::Etudiant& etudiant) {
     std::println("\n--- {} ({}) ---", etudiant.nomComplet(), etudiant.matricule());
     for (const auto& r : etudiant.resultats()) {
-        std::println("{} - {} | coeff {} | {} credits | note : {} {}",
-            r.ue.code(), r.ue.intitule(), r.ue.coefficient(), r.ue.credits(),
+        std::println("{} - {} | {} | coeff {} | {} credits | note : {} {}",
+            r.ue.code(), r.ue.intitule(), r.ue.mode().libelle(),
+            r.ue.coefficient(), r.ue.credits(),
             r.note, r.note.estValidee() ? "Validee" : "Non validee");
     }
     std::println("Moyenne : {:.2f} | Mention : {} | Credits : {}/{}",
         etudiant.moyenne(), etudiant.mention(),
         etudiant.creditsObtenus(), etudiant.creditsInscrits());
-}
-
-void demonstrationOperateurs(uin::Promotion& promotion) {
-    using namespace uin::litteraux;
-    std::println("\n========== TP11 : OPERATEURS ==========");
-    uin::Note note = 14.5_note;
-    std::println("Litteral : {}", note);
-    std::println("note + 2 = {}", note + 2.0);
-    std::println("-note (complement a 20) = {}", -note);
-    note += 1.0;
-    std::println("Apres += 1 : {:.2f}", note);
-    std::println("15_note > 14_note : {}", 15_note > 14_note);
-    std::cout << "operator<< Note : " << note << '\n';
-    std::istringstream flux{"12.5"};
-    uin::Note lue = 0_note;
-    flux >> lue;
-    std::println("operator>> Note : {}", lue);
-    uin::Mention mention = uin::Mention::Passable;
-    std::println("++mention : {}", ++mention);
-    std::println("mention++ : {} puis {}", mention++, mention);
-    auto matricule = "UIN-2026-001"_matricule;
-    std::println("formatter Matricule : {}", matricule);
-    std::cout << "operator<< Promotion : " << promotion << '\n';
-    if (promotion.taille() > 0) {
-        std::cout << "promotion[0] : " << promotion[0] << '\n';
-    }
-    std::vector<uin::Etudiant> copie = promotion.etudiants();
-    std::sort(copie.begin(), copie.end(), uin::TriParMoyenne{});
-    for (const auto& e : copie) {
-        std::cout << "  " << e << " : " << e.moyenne() << '\n';
-    }
 }
 
 } // namespace
@@ -129,7 +112,14 @@ int main() {
             std::string prenom = uin::lireTexteNonVide("Prenom : ");
             uin::Etudiant etudiant{{.matricule = matricule, .nom = nom, .prenom = prenom}};
             for (const auto& ue : catalogue) {
-                uin::Note note = uin::lireNote("Note " + ue.code() + " (0-20) : ");
+                std::println("UE {} ({})", ue.code(), ue.mode().libelle());
+                std::vector<uin::Note> epreuves;
+                for (const std::string& nomEpreuve : ue.mode().nomsEpreuves()) {
+                    epreuves.push_back(
+                        uin::lireNote("  Note " + nomEpreuve + " (0-20) : "));
+                }
+                uin::Note note = ue.calculerNote(epreuves);
+                std::println("  Note calculee : {}", note);
                 etudiant.enregistrerResultat(ue, note);
             }
             promotion.inscrire(std::move(etudiant));
@@ -158,7 +148,15 @@ int main() {
         std::print("Visa de l'agent : ");
         afficherSignataire(agent);
 
-        demonstrationOperateurs(promotion);
+        std::println("\n========== ANNUAIRE ==========");
+        std::vector<const uin::Personne*> annuaire{&responsable, &agent};
+        for (const auto& etudiant : promotion.etudiants()) {
+            annuaire.push_back(&etudiant);
+        }
+        for (const uin::Personne* personne : annuaire) {
+            std::println("{} [{}]", personne->nomComplet(), personne->statut());
+        }
+
         return 0;
     } catch (const std::exception& e) {
         std::println("Erreur : {}", e.what());

@@ -9,6 +9,7 @@
 #include <initializer_list>
 #include <ostream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace uin {
@@ -18,8 +19,6 @@ struct ResultatUE {
     Note note;
 };
 
-// Herite publiquement de Personne : nom(), prenom() et
-// nomComplet() viennent de la base, on ne les redeclare pas.
 class Etudiant : public Personne {
 public:
     struct Identite {
@@ -31,6 +30,7 @@ public:
     explicit Etudiant(Identite identite);
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
+    [[nodiscard]] std::string_view statut() const override { return "Etudiant"; }
     [[nodiscard]] const Matricule& matricule() const;
 
     void enregistrerResultat(UE ue, Note note);
