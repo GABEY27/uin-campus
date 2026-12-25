@@ -62,5 +62,21 @@ Note MoyenneDesDevoirs::calculer(std::span<const Note> epreuves) const {
     }
     return Note{total / static_cast<double>(epreuves.size())};
 }
-
+std::unique_ptr<ModeEvaluation> creerModeEvaluation(
+    const ParametresEvaluation& parametres) {
+    switch (parametres.type) {
+        case TypeEvaluation::ExamenSeul:
+            return std::make_unique<ExamenSeul>();
+        case TypeEvaluation::ControleContinuEtExamen:
+            return std::make_unique<ControleContinuEtExamen>(
+                parametres.poidsControleContinu);
+        case TypeEvaluation::MoyenneDesDevoirs:
+            if (parametres.nombreDevoirs < 1) {
+                throw std::invalid_argument("Nombre de devoirs invalide");
+            }
+            return std::make_unique<MoyenneDesDevoirs>(
+                static_cast<std::size_t>(parametres.nombreDevoirs));
+    }
+    throw std::invalid_argument("Type d'evaluation inconnu");
+}
 } // namespace uin

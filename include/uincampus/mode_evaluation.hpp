@@ -1,6 +1,7 @@
 #pragma once
 #include "uincampus/note.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <span>
 #include <string>
@@ -8,6 +9,19 @@
 #include <vector>
 
 namespace uin {
+
+enum class TypeEvaluation {
+    ExamenSeul,
+    ControleContinuEtExamen,
+    MoyenneDesDevoirs
+};
+
+// Description serialisable d'un mode : type + parametres.
+struct ParametresEvaluation {
+    TypeEvaluation type = TypeEvaluation::ExamenSeul;
+    double poidsControleContinu = 0.4;
+    int nombreDevoirs = 1;
+};
 
 // NVI : l'interface publique est non virtuelle, elle valide
 // puis delegue au crochet virtuel prive calculer().
@@ -19,6 +33,7 @@ public:
     [[nodiscard]] virtual std::string_view libelle() const = 0;
     [[nodiscard]] virtual std::vector<std::string> nomsEpreuves() const = 0;
     [[nodiscard]] virtual std::unique_ptr<ModeEvaluation> cloner() const = 0;
+    [[nodiscard]] virtual ParametresEvaluation parametres() const = 0;
 
 protected:
     ModeEvaluation() = default;
@@ -33,6 +48,10 @@ private:
     [[nodiscard]] virtual Note calculer(std::span<const Note> epreuves) const = 0;
 };
 
+// Fabrique : reconstruit un mode depuis ses parametres (chargement JSON).
+[[nodiscard]] std::unique_ptr<ModeEvaluation> creerModeEvaluation(
+    const ParametresEvaluation& parametres);
+
 class ExamenSeul final : public ModeEvaluation {
 public:
     [[nodiscard]] std::string_view libelle() const override { return "Examen seul"; }
@@ -41,6 +60,9 @@ public:
     }
     [[nodiscard]] std::unique_ptr<ModeEvaluation> cloner() const override {
         return std::make_unique<ExamenSeul>(*this);
+    }
+    [[nodiscard]] ParametresEvaluation parametres() const override {
+        return {.type = TypeEvaluation::ExamenSeul};
     }
 
 private:
@@ -60,6 +82,10 @@ public:
     [[nodiscard]] std::unique_ptr<ModeEvaluation> cloner() const override {
         return std::make_unique<ControleContinuEtExamen>(*this);
     }
+    [[nodiscard]] ParametresEvaluation parametres() const override {
+        return {.type = TypeEvaluation::ControleContinuEtExamen,
+                .poidsControleContinu = poidsControleContinu_};
+    }
     [[nodiscard]] double poidsControleContinu() const { return poidsControleContinu_; }
 
 private:
@@ -77,6 +103,10 @@ public:
     [[nodiscard]] std::vector<std::string> nomsEpreuves() const override;
     [[nodiscard]] std::unique_ptr<ModeEvaluation> cloner() const override {
         return std::make_unique<MoyenneDesDevoirs>(*this);
+    }
+    [[nodiscard]] ParametresEvaluation parametres() const override {
+        return {.type = TypeEvaluation::MoyenneDesDevoirs,
+                .nombreDevoirs = static_cast<int>(nombreDevoirs_)};
     }
     [[nodiscard]] std::size_t nombreDevoirs() const { return nombreDevoirs_; }
 

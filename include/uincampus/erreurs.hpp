@@ -28,4 +28,16 @@ public:
     SaisieInterrompue() : ErreurUIN{"Saisie interrompue"} {}
 };
 
+// Fichier de donnees illisible : syntaxe, champ absent, invariant viole.
+class FormatInvalide : public ErreurUIN {
+public:
+    using ErreurUIN::ErreurUIN;
+};
+
+// Ecriture impossible : repertoire protege, disque plein...
+class ErreurFichier : public ErreurUIN {
+public:
+    using ErreurUIN::ErreurUIN;
+};
+
 } // namespace uin

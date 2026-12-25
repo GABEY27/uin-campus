@@ -1,9 +1,15 @@
-cmake_minimum_required(VERSION 3.28)
-project(ModulesUIN LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-add_library(uin_regles)
-target_sources(uin_regles PUBLIC FILE_SET CXX_MODULES FILES regles.cppm PRIVATE regles_impl.cpp)
-add_executable(demo main.cpp)
-target_link_libraries(demo PRIVATE uin_regles)
+cmake_minimum_required(VERSION 3.25)
+project(UINCampus
+    VERSION 0.1.0
+    DESCRIPTION "Système de gestion académique de l'UIN"
+    LANGUAGES CXX)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(UIN_ACTIVER_SANITIZERS "Activer Address Sanitizer et UBSan" OFF)
+
+include(FetchContent)
+FetchContent_Declare(nlohmann_json
+    URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+    URL_HASH SHA256=[STRIPPED 66 bytes]
+)

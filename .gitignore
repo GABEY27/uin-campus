@@ -21,3 +21,6 @@ build/
 *.gcm
 gcm.cache/
 bulletin_*
+donnees.json
+classement.csv
+*.tmp

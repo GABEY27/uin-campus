@@ -15,7 +15,11 @@ public:
     class Generateur {
     public:
         explicit Generateur(int annee);
+        // Reprise depuis un fichier de donnees.
+        Generateur(int annee, int dernierNumero);
         [[nodiscard]] Matricule prochain();
+        [[nodiscard]] int annee() const { return annee_; }
+        [[nodiscard]] int dernierNumero() const { return compteur_; }
 
     private:
         int annee_;

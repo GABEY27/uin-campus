@@ -31,9 +31,15 @@ bool Matricule::estValide(std::string_view texte) {
     return true;
 }
 
-Matricule::Generateur::Generateur(int annee) : annee_(annee) {
+Matricule::Generateur::Generateur(int annee) : Generateur{annee, 0} {}
+
+Matricule::Generateur::Generateur(int annee, int dernierNumero)
+    : annee_{annee}, compteur_{dernierNumero} {
     if (annee_ <= 0) {
         throw std::invalid_argument("L'annee du generateur doit etre positive");
+    }
+    if (compteur_ < 0 || compteur_ > 999) {
+        throw std::invalid_argument("Dernier numero de matricule invalide");
     }
 }
 
