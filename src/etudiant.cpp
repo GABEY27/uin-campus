@@ -1,33 +1,23 @@
 #include "uincampus/etudiant.hpp"
 
-#include <stdexcept>
 #include <utility>
 
 namespace uin {
 
-Etudiant::Etudiant(Identite identite) : identite_(std::move(identite)) {
-    if (identite_.nom.empty()) {
-        throw std::invalid_argument("Le nom ne doit pas etre vide");
-    }
-    if (identite_.prenom.empty()) {
-        throw std::invalid_argument("Le prenom ne doit pas etre vide");
-    }
-}
+// La partie Personne est construite en premier, dans la liste
+// d'initialisation. C'est elle qui valide nom et prenom.
+Etudiant::Etudiant(Identite identite)
+    : Personne{EtatCivil{.nom = identite.nom, .prenom = identite.prenom}},
+      matricule_{std::move(identite.matricule)} {}
 
 Etudiant::Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats)
-    : Etudiant(std::move(identite)) {
+    : Etudiant{std::move(identite)} {
     for (const auto& r : resultats) {
         enregistrerResultat(r.ue, r.note);
     }
 }
 
-const Matricule& Etudiant::matricule() const { return identite_.matricule; }
-const std::string& Etudiant::nom() const { return identite_.nom; }
-const std::string& Etudiant::prenom() const { return identite_.prenom; }
-
-std::string Etudiant::nomComplet() const {
-    return identite_.prenom + " " + identite_.nom;
-}
+const Matricule& Etudiant::matricule() const { return matricule_; }
 
 void Etudiant::enregistrerResultat(UE ue, Note note) {
     for (auto& r : resultats_) {

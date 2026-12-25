@@ -1,6 +1,7 @@
 #pragma once
 #include "uincampus/matricule.hpp"
 #include "uincampus/note.hpp"
+#include "uincampus/personne.hpp"
 #include "uincampus/regles.hpp"
 #include "uincampus/ue.hpp"
 
@@ -17,7 +18,9 @@ struct ResultatUE {
     Note note;
 };
 
-class Etudiant {
+// Herite publiquement de Personne : nom(), prenom() et
+// nomComplet() viennent de la base, on ne les redeclare pas.
+class Etudiant : public Personne {
 public:
     struct Identite {
         Matricule matricule;
@@ -29,9 +32,6 @@ public:
     Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
     [[nodiscard]] const Matricule& matricule() const;
-    [[nodiscard]] const std::string& nom() const;
-    [[nodiscard]] const std::string& prenom() const;
-    [[nodiscard]] std::string nomComplet() const;
 
     void enregistrerResultat(UE ue, Note note);
 
@@ -42,21 +42,20 @@ public:
     [[nodiscard]] int creditsObtenus() const;
     [[nodiscard]] Mention mention() const;
 
-    // Identité = matricule uniquement.
     [[nodiscard]] bool operator==(const Etudiant& autre) const {
-        return identite_.matricule == autre.identite_.matricule;
+        return matricule_ == autre.matricule_;
     }
     [[nodiscard]] auto operator<=>(const Etudiant& autre) const {
-        return identite_.matricule <=> autre.identite_.matricule;
+        return matricule_ <=> autre.matricule_;
     }
 
     friend std::ostream& operator<<(std::ostream& os, const Etudiant& etudiant) {
-        return os << etudiant.identite_.matricule << " - "
-                  << etudiant.identite_.nom << ' ' << etudiant.identite_.prenom;
+        return os << etudiant.matricule_ << " - "
+                  << etudiant.nom() << ' ' << etudiant.prenom();
     }
 
 private:
-    Identite identite_;
+    Matricule matricule_;
     std::vector<ResultatUE> resultats_;
 };
 
