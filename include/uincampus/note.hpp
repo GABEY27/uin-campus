@@ -1,5 +1,6 @@
 #pragma once
 #include <compare>
+#include <expected>
 #include <format>
 #include <istream>
 #include <ostream>
@@ -15,6 +16,15 @@ public:
         if (!estNoteValide(valeur)) {
             throw std::invalid_argument("La note doit etre entre 0 et 20");
         }
+    }
+
+    // Erreur attendue, pas d'exception : la valeur ou la raison du refus.
+    [[nodiscard]] static std::expected<Note, std::string> essayer(double valeur) {
+        if (!estNoteValide(valeur)) {
+            return std::unexpected{"note hors de [0, 20] : " +
+                                   std::format("{}", valeur)};
+        }
+        return Note{valeur};
     }
 
     [[nodiscard]] static Note depuisBareme(double points, double bareme);

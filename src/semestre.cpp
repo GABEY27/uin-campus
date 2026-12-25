@@ -1,5 +1,7 @@
 #include "uincampus/semestre.hpp"
 
+#include "uincampus/erreurs.hpp"
+
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -18,7 +20,7 @@ Semestre::Semestre(std::string nom, int numero)
 
 std::shared_ptr<const UE> Semestre::ajouterUE(UE ue) {
     if (chercher(ue.code()) != nullptr) {
-        throw std::invalid_argument("UE deja presente au programme : " + ue.code());
+        throw ConflitDonnees{"UE deja presente au programme : " + ue.code()};
     }
     auto partagee = std::make_shared<const UE>(std::move(ue));
     ues_.push_back(partagee);

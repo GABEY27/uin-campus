@@ -1,5 +1,7 @@
 #include "uincampus/matricule.hpp"
 
+#include "uincampus/erreurs.hpp"
+
 #include <cctype>
 #include <format>
 #include <stdexcept>
@@ -16,7 +18,7 @@ Matricule::Matricule(std::string valeur) : valeur_(std::move(valeur)) {
 const std::string& Matricule::valeur() const { return valeur_; }
 
 bool Matricule::estValide(std::string_view texte) {
-    // UIN-AAAA-NNN = 12 caractères
+    // UIN-AAAA-NNN = 12 caracteres
     if (texte.size() != 12) return false;
     if (!texte.starts_with(prefixe)) return false;
     if (texte[3] != '-' || texte[8] != '-') return false;
@@ -38,7 +40,7 @@ Matricule::Generateur::Generateur(int annee) : annee_(annee) {
 Matricule Matricule::Generateur::prochain() {
     ++compteur_;
     if (compteur_ > 999) {
-        throw std::runtime_error("Plus de matricules disponibles pour cette annee");
+        throw CapaciteAtteinte{"Plus de matricules disponibles pour cette annee"};
     }
     return Matricule{std::format("{}-{:04d}-{:03d}", prefixe, annee_, compteur_)};
 }

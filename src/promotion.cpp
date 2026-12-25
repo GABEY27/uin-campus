@@ -1,5 +1,7 @@
 #include "uincampus/promotion.hpp"
 
+#include "uincampus/erreurs.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -29,10 +31,12 @@ const std::vector<Etudiant>& Promotion::etudiants() const { return etudiants_; }
 
 void Promotion::inscrire(Etudiant etudiant) {
     if (etudiants_.size() >= effectifMax) {
-        throw std::runtime_error("Effectif maximal atteint");
+        throw CapaciteAtteinte{"Effectif maximal atteint (" +
+                               std::to_string(effectifMax) + " etudiants)"};
     }
     if (chercher(etudiant.matricule().valeur()) != nullptr) {
-        throw std::invalid_argument("Matricule deja inscrit : " + etudiant.matricule().valeur());
+        throw ConflitDonnees{"Matricule deja inscrit : " +
+                             etudiant.matricule().valeur()};
     }
     etudiants_.push_back(std::move(etudiant));
 }

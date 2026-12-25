@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <print>
 #include <utility>
 #include <vector>
@@ -53,6 +54,20 @@ uin::Administratif saisirAdministratif() {
     return uin::Administratif{{.nom = nom, .prenom = prenom}, service, fonction};
 }
 
+uin::Matricule saisirMatricule(uin::Matricule::Generateur& generateur) {
+    while (true) {
+        std::string saisie = uin::lireTexte("Matricule (Entree = automatique) : ");
+        if (saisie.empty()) {
+            return generateur.prochain();
+        }
+        try {
+            return uin::Matricule{saisie};
+        } catch (const std::invalid_argument& e) {
+            std::println("Refuse : {}. Reessayez.", e.what());
+        }
+    }
+}
+
 void afficherSignataire(const uin::Personne& personne) {
     std::println("{} [{}]", personne.nomComplet(), personne.statut());
 }
@@ -91,10 +106,14 @@ int main() {
         uin::Administratif agent = saisirAdministratif();
 
         int nbUE = uin::lireEntier("\nNombre d'UE (1-10) : ", 1, 10);
-        for (int i = 0; i < nbUE; ++i) {
-            std::println("\n--- UE {} ---", i + 1);
-            auto ue = semestre.ajouterUE(saisirUE());
-            responsable.attribuerUE(ue);
+        while (static_cast<int>(semestre.ues().size()) < nbUE) {
+            std::println("\n--- UE {} ---", semestre.ues().size() + 1);
+            try {
+                auto ue = semestre.ajouterUE(saisirUE());
+                responsable.attribuerUE(ue);
+            } catch (const uin::ConflitDonnees& e) {
+                std::println("Refusee : {}. Recommencez cette UE.", e.what());
+            }
         }
         std::println("\nProgramme {} S{} : {} UE, {} credits",
                      semestre.nom(), semestre.numero(),
@@ -103,15 +122,8 @@ int main() {
         int nbEtudiants = uin::lireEntier("\nNombre d'etudiants (1-50) : ", 1, 50);
         for (int i = 0; i < nbEtudiants; ++i) {
             std::println("\n--- Etudiant {} ---", i + 1);
-            std::string saisie = uin::lireTexte("Matricule (Entree = automatique) : ");
-            uin::Matricule matricule = saisie.empty()
-                ? generateur.prochain()
-                : uin::Matricule{saisie};
+            uin::Matricule matricule = saisirMatricule(generateur);
             std::println("Matricule attribue : {}", matricule);
-            if (promotion.chercher(matricule.valeur()) != nullptr) {
-                std::println("Deja inscrit, etudiant ignore.");
-                continue;
-            }
             std::string nom = uin::lireTexteNonVide("Nom : ");
             std::string prenom = uin::lireTexteNonVide("Prenom : ");
             uin::Etudiant etudiant{{.matricule = matricule, .nom = nom, .prenom = prenom}};
@@ -126,7 +138,11 @@ int main() {
                 std::println("  Note calculee : {}", note);
                 etudiant.enregistrerResultat(ue, note);
             }
-            promotion.inscrire(std::move(etudiant));
+            try {
+                promotion.inscrire(std::move(etudiant));
+            } catch (const uin::ConflitDonnees& e) {
+                std::println("Inscription refusee : {}. Etudiant ignore.", e.what());
+            }
         }
 
         std::println("\n========== RELEVES {} {} ==========", promotion.nom(), promotion.annee());
@@ -154,6 +170,12 @@ int main() {
         }
 
         return 0;
+    } catch (const uin::SaisieInterrompue&) {
+        std::println("\nSaisie interrompue, programme arrete proprement.");
+        return 2;
+    } catch (const uin::ErreurUIN& e) {
+        std::println("Erreur metier : {}", e.what());
+        return 1;
     } catch (const std::exception& e) {
         std::println("Erreur : {}", e.what());
         return 1;
