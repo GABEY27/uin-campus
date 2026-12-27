@@ -29,15 +29,20 @@ public:
           matricule_{std::move(matricule)},
           dateEmprunt_{dateEmprunt},
           dateRetourPrevue_{ajouterJours(dateEmprunt, regle.duree())} {
-        if (numeroExemplaire_.empty()) {
-            throw std::invalid_argument{"numero d'exemplaire vide"};
-        }
-        if (matricule_.empty()) {
-            throw std::invalid_argument{"matricule vide"};
-        }
-        if (!dateEmprunt_.ok()) {
-            throw std::invalid_argument{"date d'emprunt invalide"};
-        }
+        verifierInvariants();
+    }
+
+    // Reconstruction depuis la persistance : les dates viennent du fichier,
+    // elles sont verifiees comme dans le constructeur normal.
+    [[nodiscard]] static Emprunt restaurer(std::string numeroExemplaire,
+                                           std::string matricule,
+                                           Date dateEmprunt,
+                                           Date dateRetourPrevue,
+                                           std::optional<Date> dateRetourReel) {
+        Emprunt emprunt{std::move(numeroExemplaire), std::move(matricule),
+                        dateEmprunt, dateRetourPrevue, dateRetourReel, Restauration{}};
+        emprunt.verifierInvariants();
+        return emprunt;
     }
 
     [[nodiscard]] const std::string& numeroExemplaire() const noexcept {
@@ -51,7 +56,6 @@ public:
     }
     [[nodiscard]] bool estRendu() const noexcept { return dateRetourReel_.has_value(); }
 
-    // BIB-02 : enregistrer le retour. Refuse si deja rendu ou si la date est avant l'emprunt.
     void rendre(Date dateRetour) {
         if (estRendu()) {
             throw std::logic_error{"exemplaire deja rendu"};
@@ -62,7 +66,6 @@ public:
         dateRetourReel_ = dateRetour;
     }
 
-    // Fonctionnalite avancee : prolonger de la duree de la regle.
     void prolonger(const RegleEmprunt& regle) {
         if (estRendu()) {
             throw std::logic_error{"impossible de prolonger un emprunt rendu"};
@@ -70,7 +73,6 @@ public:
         dateRetourPrevue_ = ajouterJours(dateRetourPrevue_, regle.duree());
     }
 
-    // BIB-04 : nombre de jours de retard a une date donnee. 0 si a temps.
     [[nodiscard]] std::chrono::days joursDeRetard(Date aujourdHui) const noexcept {
         const Date reference = dateRetourReel_.value_or(aujourdHui);
         const auto ecart = std::chrono::sys_days{reference}
@@ -78,7 +80,6 @@ public:
         return ecart > std::chrono::days{0} ? ecart : std::chrono::days{0};
     }
 
-    // BIB-04 : penalite = 1 jour de suspension par jour de retard.
     [[nodiscard]] std::chrono::days penalite(Date aujourdHui) const noexcept {
         return joursDeRetard(aujourdHui);
     }
@@ -88,6 +89,36 @@ public:
     }
 
 private:
+    struct Restauration {};
+
+    Emprunt(std::string numeroExemplaire, std::string matricule,
+            Date dateEmprunt, Date dateRetourPrevue,
+            std::optional<Date> dateRetourReel, Restauration)
+        : numeroExemplaire_{std::move(numeroExemplaire)},
+          matricule_{std::move(matricule)},
+          dateEmprunt_{dateEmprunt},
+          dateRetourPrevue_{dateRetourPrevue},
+          dateRetourReel_{dateRetourReel} {}
+
+    void verifierInvariants() const {
+        if (numeroExemplaire_.empty()) {
+            throw std::invalid_argument{"numero d'exemplaire vide"};
+        }
+        if (matricule_.empty()) {
+            throw std::invalid_argument{"matricule vide"};
+        }
+        if (!dateEmprunt_.ok() || !dateRetourPrevue_.ok()) {
+            throw std::invalid_argument{"date invalide"};
+        }
+        if (dateRetourPrevue_ <= dateEmprunt_) {
+            throw std::invalid_argument{"retour prevu avant ou le jour de l'emprunt"};
+        }
+        if (dateRetourReel_.has_value()
+            && (!dateRetourReel_->ok() || *dateRetourReel_ < dateEmprunt_)) {
+            throw std::invalid_argument{"date de retour reel invalide"};
+        }
+    }
+
     std::string numeroExemplaire_;
     std::string matricule_;
     Date dateEmprunt_;

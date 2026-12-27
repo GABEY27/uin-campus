@@ -90,6 +90,17 @@ public:
                            });
     }
 
+
+    // Persistance : reinjecte un emprunt lu depuis le fichier.
+    // Refuse si le meme exemplaire est deja emprunte dans les donnees chargees.
+    void restaurer(Emprunt emprunt) {
+        if (!emprunt.estRendu() && estEmprunte(emprunt.numeroExemplaire())) {
+            throw std::logic_error{"donnees incoherentes, exemplaire emprunte deux fois : "
+                                   + emprunt.numeroExemplaire()};
+        }
+        emprunts_.push_back(std::move(emprunt));
+    }
+
     // BIB-04 : tous les emprunts en retard a une date donnee.
     [[nodiscard]] std::vector<const Emprunt*> retards(Date date) const {
         std::vector<const Emprunt*> resultat;
