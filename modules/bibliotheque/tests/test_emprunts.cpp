@@ -63,6 +63,31 @@ void testRetardEtSuspension() {
     std::cout << "BIB-04 retard de 3 jours, suspension de 3 jours : OK\n";
 }
 
+
+void testPenaliteALaLimite() {
+    // Rendu le jour meme de l'echeance : aucun retard, aucune suspension.
+    ServiceEmprunts aTemps;
+    aTemps.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
+    aTemps.rendre("EX-001", Date{year{2027}, month{1}, day{10}});
+    assert(aTemps.emprunts()[0].joursDeRetard(jour) == days{0});
+    aTemps.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+                     Date{year{2027}, month{1}, day{10}});
+
+    // Rendu le lendemain de l'echeance : 1 jour de retard,
+    // donc 1 jour de suspension.
+    ServiceEmprunts enRetard;
+    enRetard.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
+    enRetard.rendre("EX-001", Date{year{2027}, month{1}, day{11}});
+    assert(enRetard.emprunts()[0].joursDeRetard(jour) == days{1});
+    doitRefuser([&] {
+        enRetard.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+                           Date{year{2027}, month{1}, day{12}});
+    });
+    enRetard.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+                       Date{year{2027}, month{1}, day{13}});
+    std::cout << "Penalite a la limite, jour meme et lendemain : OK\n";
+}
+
 void testProlongation() {
     ServiceEmprunts service;
     service.emprunter("EX-001", "ENS-001", TypeUsager::Enseignant, jour);
@@ -102,6 +127,7 @@ int main() {
     testRegles();
     testQuotaEtDoubleEmprunt();
     testRetardEtSuspension();
+    testPenaliteALaLimite();
     testProlongation();
     testPersistance();
     std::cout << "Tous les tests des emprunts passent.\n";

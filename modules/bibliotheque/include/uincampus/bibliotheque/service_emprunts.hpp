@@ -86,7 +86,7 @@ public:
                                const auto finSuspension = ajouterJours(
                                    e.dateRetourReel().value(), e.penalite(date));
                                return e.penalite(date) > std::chrono::days{0}
-                                   && date < finSuspension;
+                                   && date <= finSuspension;
                            });
     }
 
