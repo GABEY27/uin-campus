@@ -1,0 +1,109 @@
+// Tests de la partie emprunts : BIB-02, BIB-03, BIB-04,
+// prolongation et persistance JSON.
+#include <cassert>
+#include <chrono>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+
+#include "uincampus/bibliotheque/persistence_emprunts.hpp"
+
+namespace {
+using namespace std::chrono;
+using namespace uin::bibliotheque;
+
+const Date jour{year{2026}, month{12}, day{27}};
+
+template <typename Action>
+void doitRefuser(Action&& action) {
+    bool refuse = false;
+    try {
+        action();
+    } catch (const std::exception&) {
+        refuse = true;
+    }
+    assert(refuse);
+}
+
+void testRegles() {
+    Emprunt etudiant{"EX-001", "ETU-001", jour, RegleEtudiant{}};
+    assert(etudiant.dateRetourPrevue() == Date(year{2027}, month{1}, day{10}));
+    Emprunt enseignant{"EX-002", "ENS-001", jour, RegleEnseignant{}};
+    assert(enseignant.dateRetourPrevue() == Date(year{2027}, month{1}, day{26}));
+    assert(!etudiant.estRendu());
+    std::cout << "BIB-02 regles etudiant 14 jours, enseignant 30 jours : OK\n";
+}
+
+void testQuotaEtDoubleEmprunt() {
+    ServiceEmprunts service;
+    service.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
+    service.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant, jour);
+    service.emprunter("EX-003", "ETU-001", TypeUsager::Etudiant, jour);
+    doitRefuser([&] {
+        service.emprunter("EX-004", "ETU-001", TypeUsager::Etudiant, jour);
+    });
+    doitRefuser([&] {
+        service.emprunter("EX-001", "ETU-002", TypeUsager::Etudiant, jour);
+    });
+    doitRefuser([&] { service.rendre("EX-999", jour); });
+    std::cout << "BIB-03 quota de 3 et double emprunt refuses : OK\n";
+}
+
+void testRetardEtSuspension() {
+    ServiceEmprunts service;
+    service.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
+    service.rendre("EX-001", Date{year{2027}, month{1}, day{13}});
+    assert(service.emprunts()[0].joursDeRetard(jour) == days{3});
+    doitRefuser([&] {
+        service.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+                          Date{year{2027}, month{1}, day{14}});
+    });
+    service.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+                      Date{year{2027}, month{1}, day{17}});
+    std::cout << "BIB-04 retard de 3 jours, suspension de 3 jours : OK\n";
+}
+
+void testProlongation() {
+    ServiceEmprunts service;
+    service.emprunter("EX-001", "ENS-001", TypeUsager::Enseignant, jour);
+    service.prolonger("EX-001", TypeUsager::Enseignant);
+    assert(service.emprunts()[0].dateRetourPrevue()
+           == Date(year{2027}, month{2}, day{25}));
+    std::cout << "Prolongation de 30 jours : OK\n";
+}
+
+void testPersistance() {
+    ServiceEmprunts service;
+    service.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
+    service.emprunter("EX-002", "ENS-001", TypeUsager::Enseignant, jour);
+    service.rendre("EX-001", Date{year{2027}, month{1}, day{13}});
+
+    sauvegarderEmprunts(service, "/tmp/test_emprunts.json");
+    ServiceEmprunts relu = chargerEmprunts("/tmp/test_emprunts.json");
+    assert(relu.emprunts().size() == 2);
+    assert(relu.emprunts()[0].estRendu());
+    assert(relu.estEmprunte("EX-002"));
+
+    { std::ofstream{"/tmp/corrompu.json"} << "{ ceci n'est pas du json"; }
+    doitRefuser([] { (void)chargerEmprunts("/tmp/corrompu.json"); });
+
+    {
+        std::ofstream sortie{"/tmp/date_invalide.json"};
+        sortie << R"({"version":1,"emprunts":[{"exemplaire":"EX-009",)"
+               << R"("matricule":"ETU-009","date_emprunt":"2026-02-30",)"
+               << R"("date_retour_prevue":"2026-03-16","date_retour_reel":null}]})";
+    }
+    doitRefuser([] { (void)chargerEmprunts("/tmp/date_invalide.json"); });
+    std::cout << "Persistance JSON, aller-retour et refus : OK\n";
+}
+} // namespace
+
+int main() {
+    testRegles();
+    testQuotaEtDoubleEmprunt();
+    testRetardEtSuspension();
+    testProlongation();
+    testPersistance();
+    std::cout << "Tous les tests des emprunts passent.\n";
+    return 0;
+}
