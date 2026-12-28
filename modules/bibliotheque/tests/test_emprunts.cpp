@@ -27,9 +27,9 @@ void doitRefuser(Action&& action) {
 }
 
 void testRegles() {
-    Emprunt etudiant{"EX-001", "ETU-001", jour, RegleEtudiant{}};
+    Emprunt etudiant{NumeroExemplaire{"EX-001"}, "ETU-001", jour, RegleEtudiant{}};
     assert(etudiant.dateRetourPrevue() == Date(year{2027}, month{1}, day{10}));
-    Emprunt enseignant{"EX-002", "ENS-001", jour, RegleEnseignant{}};
+    Emprunt enseignant{NumeroExemplaire{"EX-002"}, "ENS-001", jour, RegleEnseignant{}};
     assert(enseignant.dateRetourPrevue() == Date(year{2027}, month{1}, day{26}));
     assert(!etudiant.estRendu());
     std::cout << "BIB-02 regles etudiant 14 jours, enseignant 30 jours : OK\n";
@@ -37,29 +37,29 @@ void testRegles() {
 
 void testQuotaEtDoubleEmprunt() {
     ServiceEmprunts service;
-    service.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
-    service.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant, jour);
-    service.emprunter("EX-003", "ETU-001", TypeUsager::Etudiant, jour);
+    service.emprunter(NumeroExemplaire{"EX-001"}, "ETU-001", TypeUsager::Etudiant, jour);
+    service.emprunter(NumeroExemplaire{"EX-002"}, "ETU-001", TypeUsager::Etudiant, jour);
+    service.emprunter(NumeroExemplaire{"EX-003"}, "ETU-001", TypeUsager::Etudiant, jour);
     doitRefuser([&] {
-        service.emprunter("EX-004", "ETU-001", TypeUsager::Etudiant, jour);
+        service.emprunter(NumeroExemplaire{"EX-004"}, "ETU-001", TypeUsager::Etudiant, jour);
     });
     doitRefuser([&] {
-        service.emprunter("EX-001", "ETU-002", TypeUsager::Etudiant, jour);
+        service.emprunter(NumeroExemplaire{"EX-001"}, "ETU-002", TypeUsager::Etudiant, jour);
     });
-    doitRefuser([&] { service.rendre("EX-999", jour); });
+    doitRefuser([&] { service.rendre(NumeroExemplaire{"EX-999"}, jour); });
     std::cout << "BIB-03 quota de 3 et double emprunt refuses : OK\n";
 }
 
 void testRetardEtSuspension() {
     ServiceEmprunts service;
-    service.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
-    service.rendre("EX-001", Date{year{2027}, month{1}, day{13}});
+    service.emprunter(NumeroExemplaire{"EX-001"}, "ETU-001", TypeUsager::Etudiant, jour);
+    service.rendre(NumeroExemplaire{"EX-001"}, Date{year{2027}, month{1}, day{13}});
     assert(service.emprunts()[0].joursDeRetard(jour) == days{3});
     doitRefuser([&] {
-        service.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+        service.emprunter(NumeroExemplaire{"EX-002"}, "ETU-001", TypeUsager::Etudiant,
                           Date{year{2027}, month{1}, day{14}});
     });
-    service.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+    service.emprunter(NumeroExemplaire{"EX-002"}, "ETU-001", TypeUsager::Etudiant,
                       Date{year{2027}, month{1}, day{17}});
     std::cout << "BIB-04 retard de 3 jours, suspension de 3 jours : OK\n";
 }
@@ -68,23 +68,23 @@ void testRetardEtSuspension() {
 void testPenaliteALaLimite() {
     // Rendu le jour meme de l'echeance : aucun retard, aucune suspension.
     ServiceEmprunts aTemps;
-    aTemps.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
-    aTemps.rendre("EX-001", Date{year{2027}, month{1}, day{10}});
+    aTemps.emprunter(NumeroExemplaire{"EX-001"}, "ETU-001", TypeUsager::Etudiant, jour);
+    aTemps.rendre(NumeroExemplaire{"EX-001"}, Date{year{2027}, month{1}, day{10}});
     assert(aTemps.emprunts()[0].joursDeRetard(jour) == days{0});
-    aTemps.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+    aTemps.emprunter(NumeroExemplaire{"EX-002"}, "ETU-001", TypeUsager::Etudiant,
                      Date{year{2027}, month{1}, day{10}});
 
     // Rendu le lendemain de l'echeance : 1 jour de retard,
     // donc 1 jour de suspension.
     ServiceEmprunts enRetard;
-    enRetard.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
-    enRetard.rendre("EX-001", Date{year{2027}, month{1}, day{11}});
+    enRetard.emprunter(NumeroExemplaire{"EX-001"}, "ETU-001", TypeUsager::Etudiant, jour);
+    enRetard.rendre(NumeroExemplaire{"EX-001"}, Date{year{2027}, month{1}, day{11}});
     assert(enRetard.emprunts()[0].joursDeRetard(jour) == days{1});
     doitRefuser([&] {
-        enRetard.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+        enRetard.emprunter(NumeroExemplaire{"EX-002"}, "ETU-001", TypeUsager::Etudiant,
                            Date{year{2027}, month{1}, day{12}});
     });
-    enRetard.emprunter("EX-002", "ETU-001", TypeUsager::Etudiant,
+    enRetard.emprunter(NumeroExemplaire{"EX-002"}, "ETU-001", TypeUsager::Etudiant,
                        Date{year{2027}, month{1}, day{13}});
     std::cout << "Penalite a la limite, jour meme et lendemain : OK\n";
 }
@@ -109,8 +109,8 @@ void testAnnuaireUsagers() {
 
 void testProlongation() {
     ServiceEmprunts service;
-    service.emprunter("EX-001", "ENS-001", TypeUsager::Enseignant, jour);
-    service.prolonger("EX-001", TypeUsager::Enseignant);
+    service.emprunter(NumeroExemplaire{"EX-001"}, "ENS-001", TypeUsager::Enseignant, jour);
+    service.prolonger(NumeroExemplaire{"EX-001"}, TypeUsager::Enseignant);
     assert(service.emprunts()[0].dateRetourPrevue()
            == Date(year{2027}, month{2}, day{25}));
     std::cout << "Prolongation de 30 jours : OK\n";
@@ -118,22 +118,22 @@ void testProlongation() {
 
 void testPersistance() {
     ServiceEmprunts service;
-    service.emprunter("EX-001", "ETU-001", TypeUsager::Etudiant, jour);
-    service.emprunter("EX-002", "ENS-001", TypeUsager::Enseignant, jour);
-    service.rendre("EX-001", Date{year{2027}, month{1}, day{13}});
+    service.emprunter(NumeroExemplaire{"EX-001"}, "ETU-001", TypeUsager::Etudiant, jour);
+    service.emprunter(NumeroExemplaire{"EX-002"}, "ENS-001", TypeUsager::Enseignant, jour);
+    service.rendre(NumeroExemplaire{"EX-001"}, Date{year{2027}, month{1}, day{13}});
 
     sauvegarderEmprunts(service, "/tmp/test_emprunts.json");
     ServiceEmprunts relu = chargerEmprunts("/tmp/test_emprunts.json");
     assert(relu.emprunts().size() == 2);
     assert(relu.emprunts()[0].estRendu());
-    assert(relu.estEmprunte("EX-002"));
+    assert(relu.estEmprunte(NumeroExemplaire{"EX-002"}));
 
     { std::ofstream{"/tmp/corrompu.json"} << "{ ceci n'est pas du json"; }
     doitRefuser([] { (void)chargerEmprunts("/tmp/corrompu.json"); });
 
     {
         std::ofstream sortie{"/tmp/date_invalide.json"};
-        sortie << R"({"version":1,"emprunts":[{"exemplaire":"EX-009",)"
+        sortie << R"({"version":1,"emprunts":[{"exemplaire":NumeroExemplaire{"EX-009"},)"
                << R"("matricule":"ETU-009","date_emprunt":"2026-02-30",)"
                << R"("date_retour_prevue":"2026-03-16","date_retour_reel":null}]})";
     }

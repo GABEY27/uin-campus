@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 
+#include "uincampus/bibliotheque/numero_exemplaire.hpp"
 #include "uincampus/bibliotheque/regle_emprunt.hpp"
 #include "uincampus/bibliotheque/erreurs_bibliotheque.hpp"
 
@@ -24,7 +25,7 @@ using Date = std::chrono::year_month_day;
 //  - un emprunt rendu ne peut plus etre prolonge ni rendu une deuxieme fois
 class Emprunt {
 public:
-    Emprunt(std::string numeroExemplaire, std::string matricule,
+    Emprunt(NumeroExemplaire numeroExemplaire, std::string matricule,
             Date dateEmprunt, const RegleEmprunt& regle)
         : numeroExemplaire_{std::move(numeroExemplaire)},
           matricule_{std::move(matricule)},
@@ -35,7 +36,7 @@ public:
 
     // Reconstruction depuis la persistance : les dates viennent du fichier,
     // elles sont verifiees comme dans le constructeur normal.
-    [[nodiscard]] static Emprunt restaurer(std::string numeroExemplaire,
+    [[nodiscard]] static Emprunt restaurer(NumeroExemplaire numeroExemplaire,
                                            std::string matricule,
                                            Date dateEmprunt,
                                            Date dateRetourPrevue,
@@ -46,7 +47,7 @@ public:
         return emprunt;
     }
 
-    [[nodiscard]] const std::string& numeroExemplaire() const noexcept {
+    [[nodiscard]] const NumeroExemplaire& numeroExemplaire() const noexcept {
         return numeroExemplaire_;
     }
     [[nodiscard]] const std::string& matricule() const noexcept { return matricule_; }
@@ -92,7 +93,7 @@ public:
 private:
     struct Restauration {};
 
-    Emprunt(std::string numeroExemplaire, std::string matricule,
+    Emprunt(NumeroExemplaire numeroExemplaire, std::string matricule,
             Date dateEmprunt, Date dateRetourPrevue,
             std::optional<Date> dateRetourReel, Restauration)
         : numeroExemplaire_{std::move(numeroExemplaire)},
@@ -102,7 +103,7 @@ private:
           dateRetourReel_{dateRetourReel} {}
 
     void verifierInvariants() const {
-        if (numeroExemplaire_.empty()) {
+        if (numeroExemplaire_.valeur().empty()) {
             throw ErreurBibliotheque{"numero d'exemplaire vide"};
         }
         if (matricule_.empty()) {
@@ -120,7 +121,7 @@ private:
         }
     }
 
-    std::string numeroExemplaire_;
+    NumeroExemplaire numeroExemplaire_;
     std::string matricule_;
     Date dateEmprunt_;
     Date dateRetourPrevue_;

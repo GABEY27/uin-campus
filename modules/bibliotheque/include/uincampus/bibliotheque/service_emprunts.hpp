@@ -20,11 +20,11 @@ namespace uin::bibliotheque {
 class ServiceEmprunts {
 public:
     // Enregistre un emprunt. Leve std::logic_error si une regle est violee.
-    const Emprunt& emprunter(const std::string& numeroExemplaire,
+    const Emprunt& emprunter(const NumeroExemplaire& numeroExemplaire,
                              const std::string& matricule,
                              TypeUsager type, Date date) {
         if (estEmprunte(numeroExemplaire)) {
-            throw ErreurBibliotheque{"exemplaire deja emprunte : " + numeroExemplaire};
+            throw ErreurBibliotheque{"exemplaire deja emprunte : " + numeroExemplaire.valeur()};
         }
         if (estSuspendu(matricule, date)) {
             throw ErreurBibliotheque{"usager suspendu pour retard : " + matricule};
@@ -39,25 +39,25 @@ public:
 
     // BIB-02 : enregistrer le retour d'un exemplaire.
     // Refuse si l'exemplaire n'est pas emprunte.
-    void rendre(const std::string& numeroExemplaire, Date date) {
+    void rendre(const NumeroExemplaire& numeroExemplaire, Date date) {
         Emprunt* emprunt = trouverEnCours(numeroExemplaire);
         if (emprunt == nullptr) {
-            throw ErreurBibliotheque{"exemplaire non emprunte : " + numeroExemplaire};
+            throw ErreurBibliotheque{"exemplaire non emprunte : " + numeroExemplaire.valeur()};
         }
         emprunt->rendre(date);
     }
 
     // Fonctionnalite avancee : prolonger l'emprunt en cours d'un exemplaire.
-    void prolonger(const std::string& numeroExemplaire, TypeUsager type) {
+    void prolonger(const NumeroExemplaire& numeroExemplaire, TypeUsager type) {
         Emprunt* emprunt = trouverEnCours(numeroExemplaire);
         if (emprunt == nullptr) {
-            throw ErreurBibliotheque{"exemplaire non emprunte : " + numeroExemplaire};
+            throw ErreurBibliotheque{"exemplaire non emprunte : " + numeroExemplaire.valeur()};
         }
         auto regle = creerRegle(type);
         emprunt->prolonger(*regle);
     }
 
-    [[nodiscard]] bool estEmprunte(const std::string& numeroExemplaire) const {
+    [[nodiscard]] bool estEmprunte(const NumeroExemplaire& numeroExemplaire) const {
         return std::any_of(emprunts_.begin(), emprunts_.end(),
                            [&](const Emprunt& e) {
                                return e.numeroExemplaire() == numeroExemplaire
@@ -97,7 +97,7 @@ public:
     void restaurer(Emprunt emprunt) {
         if (!emprunt.estRendu() && estEmprunte(emprunt.numeroExemplaire())) {
             throw ErreurBibliotheque{"donnees incoherentes, exemplaire emprunte deux fois : "
-                                   + emprunt.numeroExemplaire()};
+                                   + emprunt.numeroExemplaire().valeur()};
         }
         emprunts_.push_back(std::move(emprunt));
     }
@@ -118,7 +118,7 @@ public:
     }
 
 private:
-    [[nodiscard]] Emprunt* trouverEnCours(const std::string& numeroExemplaire) {
+    [[nodiscard]] Emprunt* trouverEnCours(const NumeroExemplaire& numeroExemplaire) {
         auto it = std::find_if(emprunts_.begin(), emprunts_.end(),
                                [&](const Emprunt& e) {
                                    return e.numeroExemplaire() == numeroExemplaire

@@ -159,8 +159,8 @@ int main(int argc, char* argv[]) {
                     if (!usager.has_value()) {
                         throw ErreurBibliotheque{"usager inconnu : " + id};
                     }
-                    const std::string exemplaire =
-                        uin::lireTexteNonVide("Numero d'exemplaire : ");
+                    const NumeroExemplaire exemplaire{
+                        uin::lireTexteNonVide("Numero d'exemplaire : ")};
                     const Emprunt& e = service.emprunter(
                         exemplaire, id, usager->type, lireDate("Date d'emprunt"));
                     std::cout << "Emprunt enregistre, retour prevu le "
@@ -168,15 +168,15 @@ int main(int argc, char* argv[]) {
                     break;
                 }
                 case 3: {
-                    const std::string exemplaire =
-                        uin::lireTexteNonVide("Numero d'exemplaire : ");
+                    const NumeroExemplaire exemplaire{
+                        uin::lireTexteNonVide("Numero d'exemplaire : ")};
                     service.rendre(exemplaire, lireDate("Date de retour"));
                     std::cout << "Retour enregistre.\n";
                     break;
                 }
                 case 4: {
-                    const std::string exemplaire =
-                        uin::lireTexteNonVide("Numero d'exemplaire : ");
+                    const NumeroExemplaire exemplaire{
+                        uin::lireTexteNonVide("Numero d'exemplaire : ")};
                     const Emprunt* enCours = nullptr;
                     for (const Emprunt& e : service.emprunts()) {
                         if (e.numeroExemplaire() == exemplaire && !e.estRendu()) {
@@ -185,7 +185,7 @@ int main(int argc, char* argv[]) {
                     }
                     if (enCours == nullptr) {
                         throw ErreurBibliotheque{
-                            "exemplaire non emprunte : " + exemplaire};
+                            "exemplaire non emprunte : " + exemplaire.valeur()};
                     }
                     const auto usager = annuaire.trouver(enCours->matricule());
                     service.prolonger(exemplaire, usager->type);

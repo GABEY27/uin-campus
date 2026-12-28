@@ -55,7 +55,7 @@ inline void sauvegarderEmprunts(const ServiceEmprunts& service,
     racine["emprunts"] = nlohmann::json::array();
     for (const Emprunt& e : service.emprunts()) {
         nlohmann::json objet;
-        objet["exemplaire"] = e.numeroExemplaire();
+        objet["exemplaire"] = e.numeroExemplaire().valeur();
         objet["matricule"] = e.matricule();
         objet["date_emprunt"] = dateEnTexte(e.dateEmprunt());
         objet["date_retour_prevue"] = dateEnTexte(e.dateRetourPrevue());
@@ -109,7 +109,7 @@ inline void sauvegarderEmprunts(const ServiceEmprunts& service,
                                              chemin.string());
             }
             service.restaurer(Emprunt::restaurer(
-                objet["exemplaire"].get<std::string>(),
+                NumeroExemplaire{objet["exemplaire"].get<std::string>()},
                 objet["matricule"].get<std::string>(),
                 dateDepuisTexte(objet["date_emprunt"].get<std::string>(), chemin.string()),
                 dateDepuisTexte(objet["date_retour_prevue"].get<std::string>(), chemin.string()),
