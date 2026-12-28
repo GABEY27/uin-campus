@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "uincampus/bibliotheque/emprunt.hpp"
+#include "uincampus/bibliotheque/erreurs_bibliotheque.hpp"
 #include "uincampus/bibliotheque/regle_emprunt.hpp"
 
 namespace uin::bibliotheque {
@@ -23,14 +24,14 @@ public:
                              const std::string& matricule,
                              TypeUsager type, Date date) {
         if (estEmprunte(numeroExemplaire)) {
-            throw std::logic_error{"exemplaire deja emprunte : " + numeroExemplaire};
+            throw ErreurBibliotheque{"exemplaire deja emprunte : " + numeroExemplaire};
         }
         if (estSuspendu(matricule, date)) {
-            throw std::logic_error{"usager suspendu pour retard : " + matricule};
+            throw ErreurBibliotheque{"usager suspendu pour retard : " + matricule};
         }
         auto regle = creerRegle(type);
         if (nombreEmpruntsEnCours(matricule) >= regle->quota()) {
-            throw std::logic_error{"quota d'emprunts atteint pour : " + matricule};
+            throw ErreurBibliotheque{"quota d'emprunts atteint pour : " + matricule};
         }
         emprunts_.emplace_back(numeroExemplaire, matricule, date, *regle);
         return emprunts_.back();
@@ -41,7 +42,7 @@ public:
     void rendre(const std::string& numeroExemplaire, Date date) {
         Emprunt* emprunt = trouverEnCours(numeroExemplaire);
         if (emprunt == nullptr) {
-            throw std::logic_error{"exemplaire non emprunte : " + numeroExemplaire};
+            throw ErreurBibliotheque{"exemplaire non emprunte : " + numeroExemplaire};
         }
         emprunt->rendre(date);
     }
@@ -50,7 +51,7 @@ public:
     void prolonger(const std::string& numeroExemplaire, TypeUsager type) {
         Emprunt* emprunt = trouverEnCours(numeroExemplaire);
         if (emprunt == nullptr) {
-            throw std::logic_error{"exemplaire non emprunte : " + numeroExemplaire};
+            throw ErreurBibliotheque{"exemplaire non emprunte : " + numeroExemplaire};
         }
         auto regle = creerRegle(type);
         emprunt->prolonger(*regle);
@@ -95,7 +96,7 @@ public:
     // Refuse si le meme exemplaire est deja emprunte dans les donnees chargees.
     void restaurer(Emprunt emprunt) {
         if (!emprunt.estRendu() && estEmprunte(emprunt.numeroExemplaire())) {
-            throw std::logic_error{"donnees incoherentes, exemplaire emprunte deux fois : "
+            throw ErreurBibliotheque{"donnees incoherentes, exemplaire emprunte deux fois : "
                                    + emprunt.numeroExemplaire()};
         }
         emprunts_.push_back(std::move(emprunt));

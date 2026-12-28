@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 
 #include "uincampus/bibliotheque/emprunt.hpp"
+#include "uincampus/erreurs.hpp"
 #include "uincampus/bibliotheque/service_emprunts.hpp"
 
 namespace uin::bibliotheque {
@@ -33,17 +34,17 @@ inline constexpr int versionFormatEmprunts = 1;
                                           const std::string& fichier) {
     try {
         if (texte.size() != 10 || texte[4] != '-' || texte[7] != '-') {
-            throw std::invalid_argument{"format attendu AAAA-MM-JJ"};
+            throw FormatInvalide{"format attendu AAAA-MM-JJ"};
         }
         Date date{std::chrono::year{std::stoi(texte.substr(0, 4))},
                   std::chrono::month{static_cast<unsigned>(std::stoi(texte.substr(5, 2)))},
                   std::chrono::day{static_cast<unsigned>(std::stoi(texte.substr(8, 2)))}};
         if (!date.ok()) {
-            throw std::invalid_argument{"date inexistante"};
+            throw FormatInvalide{"date inexistante"};
         }
         return date;
     } catch (const std::exception&) {
-        throw std::runtime_error{fichier + " : date invalide '" + texte + "'"};
+        throw FormatInvalide{fichier + " : date invalide '" + texte + "'"};
     }
 }
 
@@ -71,11 +72,11 @@ inline void sauvegarderEmprunts(const ServiceEmprunts& service,
     {
         std::ofstream sortie{temporaire};
         if (!sortie) {
-            throw std::runtime_error{"impossible d'ecrire " + temporaire.string()};
+            throw ErreurFichier{"impossible d'ecrire " + temporaire.string()};
         }
         sortie << racine.dump(2) << '\n';
         if (!sortie) {
-            throw std::runtime_error{"echec d'ecriture dans " + temporaire.string()};
+            throw ErreurFichier{"echec d'ecriture dans " + temporaire.string()};
         }
     }
     std::filesystem::rename(temporaire, chemin);
@@ -84,19 +85,19 @@ inline void sauvegarderEmprunts(const ServiceEmprunts& service,
 [[nodiscard]] inline ServiceEmprunts chargerEmprunts(const std::filesystem::path& chemin) {
     std::ifstream entree{chemin};
     if (!entree) {
-        throw std::runtime_error{"fichier introuvable : " + chemin.string()};
+        throw ErreurFichier{"fichier introuvable : " + chemin.string()};
     }
     nlohmann::json racine;
     try {
         entree >> racine;
     } catch (const std::exception& e) {
-        throw std::runtime_error{chemin.string() + " : JSON invalide, " + e.what()};
+        throw FormatInvalide{chemin.string() + " : JSON invalide, " + e.what()};
     }
     if (!racine.contains("version") || racine["version"].get<int>() != versionFormatEmprunts) {
-        throw std::runtime_error{chemin.string() + " : version de format non prise en charge"};
+        throw FormatInvalide{chemin.string() + " : version de format non prise en charge"};
     }
     if (!racine.contains("emprunts") || !racine["emprunts"].is_array()) {
-        throw std::runtime_error{chemin.string() + " : champ 'emprunts' absent ou invalide"};
+        throw FormatInvalide{chemin.string() + " : champ 'emprunts' absent ou invalide"};
     }
 
     ServiceEmprunts service;
@@ -116,7 +117,7 @@ inline void sauvegarderEmprunts(const ServiceEmprunts& service,
         } catch (const std::runtime_error&) {
             throw;
         } catch (const std::exception& e) {
-            throw std::runtime_error{chemin.string() + " : emprunt invalide, " + e.what()};
+            throw FormatInvalide{chemin.string() + " : emprunt invalide, " + e.what()};
         }
     }
     return service;

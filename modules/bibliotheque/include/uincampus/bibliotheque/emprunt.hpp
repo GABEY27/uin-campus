@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "uincampus/bibliotheque/regle_emprunt.hpp"
+#include "uincampus/bibliotheque/erreurs_bibliotheque.hpp"
 
 namespace uin::bibliotheque {
 
@@ -58,17 +59,17 @@ public:
 
     void rendre(Date dateRetour) {
         if (estRendu()) {
-            throw std::logic_error{"exemplaire deja rendu"};
+            throw ErreurBibliotheque{"exemplaire deja rendu"};
         }
         if (dateRetour < dateEmprunt_) {
-            throw std::invalid_argument{"retour avant l'emprunt"};
+            throw ErreurBibliotheque{"retour avant l'emprunt"};
         }
         dateRetourReel_ = dateRetour;
     }
 
     void prolonger(const RegleEmprunt& regle) {
         if (estRendu()) {
-            throw std::logic_error{"impossible de prolonger un emprunt rendu"};
+            throw ErreurBibliotheque{"impossible de prolonger un emprunt rendu"};
         }
         dateRetourPrevue_ = ajouterJours(dateRetourPrevue_, regle.duree());
     }
@@ -102,20 +103,20 @@ private:
 
     void verifierInvariants() const {
         if (numeroExemplaire_.empty()) {
-            throw std::invalid_argument{"numero d'exemplaire vide"};
+            throw ErreurBibliotheque{"numero d'exemplaire vide"};
         }
         if (matricule_.empty()) {
-            throw std::invalid_argument{"matricule vide"};
+            throw ErreurBibliotheque{"matricule vide"};
         }
         if (!dateEmprunt_.ok() || !dateRetourPrevue_.ok()) {
-            throw std::invalid_argument{"date invalide"};
+            throw ErreurBibliotheque{"date invalide"};
         }
         if (dateRetourPrevue_ <= dateEmprunt_) {
-            throw std::invalid_argument{"retour prevu avant ou le jour de l'emprunt"};
+            throw ErreurBibliotheque{"retour prevu avant ou le jour de l'emprunt"};
         }
         if (dateRetourReel_.has_value()
             && (!dateRetourReel_->ok() || *dateRetourReel_ < dateEmprunt_)) {
-            throw std::invalid_argument{"date de retour reel invalide"};
+            throw ErreurBibliotheque{"date de retour reel invalide"};
         }
     }
 
