@@ -7,6 +7,7 @@
 #include <stdexcept>
 
 #include "uincampus/bibliotheque/persistence_emprunts.hpp"
+#include "uincampus/bibliotheque/usagers.hpp"
 
 namespace {
 using namespace std::chrono;
@@ -88,6 +89,24 @@ void testPenaliteALaLimite() {
     std::cout << "Penalite a la limite, jour meme et lendemain : OK\n";
 }
 
+
+void testAnnuaireUsagers() {
+    AnnuaireUsagers annuaire;
+    annuaire.ajouter(uin::Etudiant{uin::Etudiant::Identite{
+        uin::Matricule{"UIN-2026-001"}, "Gabey", "Chaibou"}});
+    annuaire.ajouter(uin::Enseignant{{"Boureima", "M."},
+                                uin::Grade::MaitreAssistant, "Informatique"});
+
+    const auto etudiant = annuaire.trouver("UIN-2026-001");
+    assert(etudiant.has_value());
+    assert(etudiant->type == TypeUsager::Etudiant);
+    const auto enseignant = annuaire.trouver("ENS-001");
+    assert(enseignant.has_value());
+    assert(enseignant->type == TypeUsager::Enseignant);
+    assert(!annuaire.trouver("UIN-2026-999").has_value());
+    std::cout << "Annuaire des usagers du socle : OK\n";
+}
+
 void testProlongation() {
     ServiceEmprunts service;
     service.emprunter("EX-001", "ENS-001", TypeUsager::Enseignant, jour);
@@ -128,6 +147,7 @@ int main() {
     testQuotaEtDoubleEmprunt();
     testRetardEtSuspension();
     testPenaliteALaLimite();
+    testAnnuaireUsagers();
     testProlongation();
     testPersistance();
     std::cout << "Tous les tests des emprunts passent.\n";
