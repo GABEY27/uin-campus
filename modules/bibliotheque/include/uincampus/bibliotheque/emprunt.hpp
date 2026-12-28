@@ -6,9 +6,9 @@
 #include <string>
 #include <utility>
 
-#include "bibliotheque/regle_emprunt.hpp"
+#include "uincampus/bibliotheque/regle_emprunt.hpp"
 
-namespace biblio {
+namespace uin::bibliotheque {
 
 using Date = std::chrono::year_month_day;
 
@@ -126,4 +126,4 @@ private:
     std::optional<Date> dateRetourReel_;
 };
 
-} // namespace biblio
+} // namespace uin::bibliotheque

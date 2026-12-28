@@ -4,11 +4,11 @@
 #include <chrono>
 #include <iostream>
 
-#include "bibliotheque/persistence_emprunts.hpp"
+#include "uincampus/bibliotheque/persistence_emprunts.hpp"
 
 namespace {
 using namespace std::chrono;
-using biblio::Date;
+using uin::bibliotheque::Date;
 
 void titre(const char* texte) { std::cout << "\n== " << texte << " ==\n"; }
 
@@ -24,7 +24,7 @@ void refuser(const char* quoi, Action&& action) {
 } // namespace
 
 int main() {
-    using namespace biblio;
+    using namespace uin::bibliotheque;
     const Date jour{year{2026}, month{12}, day{27}};
     ServiceEmprunts service;
 

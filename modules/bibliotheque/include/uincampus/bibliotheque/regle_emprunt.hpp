@@ -3,7 +3,7 @@
 #include <chrono>
 #include <memory>
 
-namespace biblio {
+namespace uin::bibliotheque {
 
 // Interface : les regles dependent du type d'usager (BIB-03).
 // Patron Strategie : on change de regle sans modifier le code des emprunts.
@@ -48,4 +48,4 @@ enum class TypeUsager { Etudiant, Enseignant };
     return std::make_unique<RegleEnseignant>();
 }
 
-} // namespace biblio
+} // namespace uin::bibliotheque

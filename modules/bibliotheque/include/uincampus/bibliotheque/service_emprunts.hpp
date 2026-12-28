@@ -6,10 +6,10 @@
 #include <string>
 #include <vector>
 
-#include "bibliotheque/emprunt.hpp"
-#include "bibliotheque/regle_emprunt.hpp"
+#include "uincampus/bibliotheque/emprunt.hpp"
+#include "uincampus/bibliotheque/regle_emprunt.hpp"
 
-namespace biblio {
+namespace uin::bibliotheque {
 
 // Gere l'ensemble des emprunts et applique les regles entre eux :
 //  - BIB-02 : un exemplaire deja emprunte ne peut pas etre reemprunte
@@ -129,4 +129,4 @@ private:
     std::vector<Emprunt> emprunts_;
 };
 
-} // namespace biblio
+} // namespace uin::bibliotheque

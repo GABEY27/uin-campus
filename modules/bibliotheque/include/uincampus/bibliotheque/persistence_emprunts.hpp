@@ -10,10 +10,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "bibliotheque/emprunt.hpp"
-#include "bibliotheque/service_emprunts.hpp"
+#include "uincampus/bibliotheque/emprunt.hpp"
+#include "uincampus/bibliotheque/service_emprunts.hpp"
 
-namespace biblio {
+namespace uin::bibliotheque {
 
 // Persistance JSON versionnee des emprunts, sur le modele du socle :
 //  - sauvegarde atomique : on ecrit dans un fichier temporaire, puis on renomme,
@@ -122,4 +122,4 @@ inline void sauvegarderEmprunts(const ServiceEmprunts& service,
     return service;
 }
 
-} // namespace biblio
+} // namespace uin::bibliotheque
