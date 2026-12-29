@@ -31,3 +31,11 @@
   donnees/emprunts_exemple.json ajoute.
 - Partie emprunts testee et poussee sur feature/emprunts.
   Reste la partie catalogue, puis la fusion des deux branches.
+
+## 2026-12-29 (suite)
+- Partie catalogue (BIB-01, BIB-05) : Ouvrage, Catalogue,
+  exemplaires et recherche insensible a la casse, tests dedies.
+- Classe Bibliotheque : fusion catalogue et emprunts par le
+  NumeroExemplaire, emprunt refuse si exemplaire absent du
+  catalogue, exemplaires disponibles. Tests de fusion.
+- Fusion de feature/catalogue dans feature/emprunts.
