@@ -17,3 +17,17 @@
   uin::bibliotheque, cible CMake uin-bibliotheque.
 - Tests des emprunts rapatries dans le depot et branches a ctest.
 - Dossier de conception et journal crees.
+
+## 2026-12-29
+- Menu interactif uin-bibliotheque : --campus, --donnees, --aide,
+  --version, emprunter, rendre, prolonger, rapport des retards,
+  export CSV et sauvegarde a la sortie.
+- Annuaire des usagers branche sur le socle : etudiants par
+  matricule, enseignant identifie ENS-001.
+- ErreurBibliotheque derivee de uin::ErreurUIN.
+- Objet valeur NumeroExemplaire : invariant, comparaisons,
+  affichage et std::formatter.
+- Dossier de conception reecrit a jour et fichier
+  donnees/emprunts_exemple.json ajoute.
+- Partie emprunts testee et poussee sur feature/emprunts.
+  Reste la partie catalogue, puis la fusion des deux branches.
