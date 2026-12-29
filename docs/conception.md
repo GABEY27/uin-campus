@@ -111,7 +111,7 @@ Acteur : le bibliothecaire, au comptoir.
 ## 9. Tests
 modules/bibliotheque/tests/test_emprunts.cpp, cible
 test_bibliotheque_emprunts, enregistree dans CTest :
-ctest --test-dir build --output-on-failure
+ctest --test-dir build/modules/bibliotheque --output-on-failure
 Couverture : BIB-02 durees, BIB-03 quota et double emprunt,
 BIB-04 retard et suspension, cas limite de la penalite (jour
 meme et lendemain), annuaire du socle, prolongation,
