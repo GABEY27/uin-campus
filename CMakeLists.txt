@@ -53,3 +53,6 @@ target_link_libraries(uincampus_core PRIVATE uincampus_options)
 add_executable(uincampus app/main.cpp)
 target_link_libraries(uincampus PRIVATE uincampus_core uincampus_options)
 set_target_properties(uincampus PROPERTIES OUTPUT_NAME "uin-campus")
+# Projet integrateur : module bibliotheque
+enable_testing()
+add_subdirectory(modules/bibliotheque)

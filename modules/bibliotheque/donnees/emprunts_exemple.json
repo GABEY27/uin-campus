@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "emprunts": [
+    {"exemplaire": "EX-001", "matricule": "UIN-2026-001",
+     "date_emprunt": "2026-12-27", "date_retour_prevue": "2027-01-10",
+     "date_retour_reel": null},
+    {"exemplaire": "EX-002", "matricule": "ENS-001",
+     "date_emprunt": "2026-12-20", "date_retour_prevue": "2027-01-19",
+     "date_retour_reel": null}
+  ]
+}

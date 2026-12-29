@@ -1,0 +1,41 @@
+# Journal du projet integrateur - Sujet 1, bibliotheque
+
+## 2026-12-27
+- Choix du sujet 1, bibliotheque universitaire, decoupage en deux
+  parties : catalogue et emprunts.
+- Branche feature/emprunts : regles d'emprunt et classe Emprunt
+  (BIB-02, BIB-03, BIB-04), service des emprunts avec quota,
+  suspension et prolongation.
+- Persistance JSON versionnee des emprunts, sauvegarde atomique.
+- Demonstration des emprunts et texte de presentation.
+
+## 2026-12-28
+- Presentation reportee au 31 decembre.
+- Mise en conformite avec l'architecture imposee (section 6) :
+  arborescence modules/bibliotheque, en-tetes sous
+  include/uincampus/bibliotheque, espace de noms
+  uin::bibliotheque, cible CMake uin-bibliotheque.
+- Tests des emprunts rapatries dans le depot et branches a ctest.
+- Dossier de conception et journal crees.
+
+## 2026-12-29
+- Menu interactif uin-bibliotheque : --campus, --donnees, --aide,
+  --version, emprunter, rendre, prolonger, rapport des retards,
+  export CSV et sauvegarde a la sortie.
+- Annuaire des usagers branche sur le socle : etudiants par
+  matricule, enseignant identifie ENS-001.
+- ErreurBibliotheque derivee de uin::ErreurUIN.
+- Objet valeur NumeroExemplaire : invariant, comparaisons,
+  affichage et std::formatter.
+- Dossier de conception reecrit a jour et fichier
+  donnees/emprunts_exemple.json ajoute.
+- Partie emprunts testee et poussee sur feature/emprunts.
+  Reste la partie catalogue, puis la fusion des deux branches.
+
+## 2026-12-29 (suite)
+- Partie catalogue (BIB-01, BIB-05) : Ouvrage, Catalogue,
+  exemplaires et recherche insensible a la casse, tests dedies.
+- Classe Bibliotheque : fusion catalogue et emprunts par le
+  NumeroExemplaire, emprunt refuse si exemplaire absent du
+  catalogue, exemplaires disponibles. Tests de fusion.
+- Fusion de feature/catalogue dans feature/emprunts.
