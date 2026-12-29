@@ -12,6 +12,7 @@
 #include <iostream>
 #include <string>
 
+#include "uincampus/bibliotheque/catalogue.hpp"
 #include "uincampus/bibliotheque/persistence_emprunts.hpp"
 #include "uincampus/bibliotheque/usagers.hpp"
 #include "uincampus/erreurs.hpp"
@@ -84,6 +85,27 @@ void exporterCSV(const ServiceEmprunts& service,
     }
 }
 
+void afficherOuvrage(const Catalogue& catalogue, const Ouvrage& o) {
+    std::cout << o.isbn() << "  " << o.titre() << " - " << o.auteur()
+              << " (" << o.annee() << "), exemplaires :";
+    for (const NumeroExemplaire& n : catalogue.exemplairesDe(o.isbn())) {
+        std::cout << ' ' << n;
+    }
+    std::cout << '\n';
+}
+
+Catalogue catalogueExemple() {
+    Catalogue catalogue;
+    catalogue.ajouterOuvrage(Ouvrage{"978-0131103627", "Le langage C", "Kernighan et Ritchie", 1988});
+    catalogue.ajouterOuvrage(Ouvrage{"978-0321563842", "The C++ Programming Language", "Stroustrup", 2013});
+    catalogue.ajouterOuvrage(Ouvrage{"978-0262033848", "Introduction to Algorithms", "Cormen et al.", 2009});
+    catalogue.ajouterExemplaire(NumeroExemplaire{"EX-001"}, "978-0131103627");
+    catalogue.ajouterExemplaire(NumeroExemplaire{"EX-002"}, "978-0131103627");
+    catalogue.ajouterExemplaire(NumeroExemplaire{"EX-003"}, "978-0321563842");
+    catalogue.ajouterExemplaire(NumeroExemplaire{"EX-004"}, "978-0262033848");
+    return catalogue;
+}
+
 void afficherAide() {
     std::cout << "Usage : uin-bibliotheque [--campus FICHIER] "
                  "[--donnees FICHIER]\n"
@@ -128,9 +150,11 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        std::cout << "Bibliotheque universitaire - emprunts\n"
+        Catalogue catalogue = catalogueExemple();
+        std::cout << "Bibliotheque universitaire - catalogue et emprunts\n"
                   << annuaire.usagers().size() << " usagers, "
-                  << service.emprunts().size() << " emprunts charges.\n";
+                  << service.emprunts().size() << " emprunts charges, "
+                  << catalogue.ouvrages().size() << " ouvrages au catalogue.\n";
 
         while (true) {
             std::cout << "\n1. Lister les usagers\n"
@@ -140,8 +164,10 @@ int main(int argc, char* argv[]) {
                          "5. Lister les emprunts en cours\n"
                          "6. Rapport des retards\n"
                          "7. Exporter les emprunts en CSV\n"
+                         "8. Rechercher dans le catalogue\n"
+                         "9. Ajouter un ouvrage et un exemplaire\n"
                          "0. Quitter (sauvegarde automatique)\n";
-            const int choix = uin::lireEntier("Choix : ", 0, 7);
+            const int choix = uin::lireEntier("Choix : ", 0, 9);
             try {
                 switch (choix) {
                 case 0:
@@ -161,6 +187,9 @@ int main(int argc, char* argv[]) {
                     }
                     const NumeroExemplaire exemplaire{
                         uin::lireTexteNonVide("Numero d'exemplaire : ")};
+                    if (!catalogue.contientExemplaire(exemplaire)) {
+                        throw ErreurBibliotheque{"exemplaire absent du catalogue : " + exemplaire.valeur()};
+                    }
                     const Emprunt& e = service.emprunter(
                         exemplaire, id, usager->type, lireDate("Date d'emprunt"));
                     std::cout << "Emprunt enregistre, retour prevu le "
@@ -222,6 +251,24 @@ int main(int argc, char* argv[]) {
                         uin::lireTexteNonVide("Fichier CSV a creer : ");
                     exporterCSV(service, chemin);
                     std::cout << "Export ecrit dans " << chemin << ".\n";
+                    break;
+                }
+                case 8: {
+                    const std::string terme = uin::lireTexte("Recherche (titre ou auteur, vide = tout) : ");
+                    const auto resultats = catalogue.rechercher(terme);
+                    for (const Ouvrage& o : resultats) afficherOuvrage(catalogue, o);
+                    std::cout << resultats.size() << " ouvrage(s) trouve(s).\n";
+                    break;
+                }
+                case 9: {
+                    const std::string isbn = uin::lireTexteNonVide("ISBN : ");
+                    const std::string titre = uin::lireTexteNonVide("Titre : ");
+                    const std::string auteur = uin::lireTexteNonVide("Auteur : ");
+                    const int annee = uin::lireEntier("Annee : ", 1450, 2100);
+                    const NumeroExemplaire exemplaire{uin::lireTexteNonVide("Numero d'exemplaire : ")};
+                    catalogue.ajouterOuvrage(Ouvrage{isbn, titre, auteur, annee});
+                    catalogue.ajouterExemplaire(exemplaire, isbn);
+                    std::cout << "Ouvrage ajoute au catalogue.\n";
                     break;
                 }
                 }
