@@ -39,3 +39,15 @@
   NumeroExemplaire, emprunt refuse si exemplaire absent du
   catalogue, exemplaires disponibles. Tests de fusion.
 - Fusion de feature/catalogue dans feature/emprunts.
+
+## 2026-12-30
+- Fusion du menu : main passe par la facade Bibliotheque,
+  recherche et ajout d'ouvrage au menu (PR #2 mergee).
+- Persistance du catalogue : format JSON version 2 (ouvrages,
+  exemplaires, emprunts), lecture de la version 1 conservee,
+  coherence emprunt/catalogue verifiee au chargement (PR #3
+  mergee).
+- Le test aller-retour a attrape un bug nlohmann : json{chaine}
+  ecrivait date_retour_reel en tableau a un element.
+- Dossier de conception mis a jour (format v2, tests, etat
+  d'avancement).
