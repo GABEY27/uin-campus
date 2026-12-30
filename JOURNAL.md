@@ -65,3 +65,10 @@
 - scripts/demo.sh : enchaine gestion academique et bibliotheque.
 - Verifie en build/ et build/debug (BUILD_DIR), code retour 0.
 - Reste a faire : plus que la relecture croisee.
+
+## Relecture croisee
+- Build propre -Wall -Wextra, 3/3 tests, demo code retour 0.
+- README : intro, modules et tests ajoutes (bibliotheque absente).
+- Conception confrontee au code : format JSON v2, menu, --aide,
+  --version, ENS-001, formatter : conformes.
+- Reste a faire : aucun. Preparation de la soutenance.

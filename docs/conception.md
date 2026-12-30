@@ -178,4 +178,4 @@ ctest --test-dir build --output-on-failure
   du catalogue en format version 2 (PR #3).
 
 ## 11. Reste a faire
-- Relecture croisee avant la soutenance.
+- Aucun : relecture croisee faite le 2026-12-30 (README complete, menu, format JSON et options verifies face au code).
