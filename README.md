@@ -1,6 +1,6 @@
 # UIN-Campus
 
-Système de gestion académique de l'UIN[span_7](start_span)[span_7](end_span).
+Systeme de gestion academique et bibliotheque universitaire de UIN.
 
 ## Versions des outils
 - **g++** : 15.2.0
@@ -25,3 +25,14 @@ Le script enchaine la gestion academique (saisie, releves, classement,
 export CSV, rechargement JSON) puis la bibliotheque (emprunt, retard,
 prolongation, retour, export CSV) en reutilisant les usagers crees.
 Avec le preset debug : BUILD_DIR=build/debug ./scripts/demo.sh
+
+## Modules
+- Gestion academique : ./build/uin-campus (options --donnees, --export-csv)
+- Bibliotheque : ./build/modules/bibliotheque/uin-bibliotheque
+  (options --campus, --donnees) ; les usagers viennent du JSON campus.
+
+## Tests
+```bash
+ctest --test-dir build --output-on-failure
+```
+3 suites : emprunts, catalogue, fusion bibliotheque.
