@@ -8,12 +8,17 @@ Travail decoupe en deux parties, une par membre, sur deux branches
 Git fusionnees ensuite :
 - **Catalogue** (BIB-01, BIB-05) : ouvrages, exemplaires, recherche.
 - **Emprunts** (BIB-02, BIB-03, BIB-04) : regles, quota, retard,
-  prolongation, persistance, menu. Partie decrite en detail ici.
+  prolongation, persistance, menu.
+Les deux parties sont fusionnees : la classe Bibliotheque relie
+catalogue et emprunts, le menu passe par elle, et la persistance
+sauvegarde l'ensemble.
 
 ## 2. Cas d'utilisation
 Acteur : le bibliothecaire, au comptoir.
-1. Il charge les usagers du campus (`--campus donnees.json`) et les
-   emprunts (`--donnees emprunts.json`) au lancement.
+1. Il charge les usagers du campus (`--campus donnees.json`) et la
+   bibliotheque (`--donnees bibliotheque.json` : catalogue,
+   exemplaires, emprunts) au lancement. Au premier lancement, un
+   catalogue d'exemple est propose.
 2. Un etudiant presente sa carte : matricule et numero
    d'exemplaire tapes. Refus si usager inconnu, exemplaire deja
    sorti, quota atteint ou usager suspendu pour retard.
@@ -21,7 +26,10 @@ Acteur : le bibliothecaire, au comptoir.
    suspend l'usager d'autant de jours que le retard.
 4. Prolongation, liste des emprunts en cours, rapport des retards,
    export CSV.
-5. En quittant, sauvegarde automatique des emprunts.
+5. Recherche d'ouvrage par titre ou auteur, exemplaires
+   disponibles, ajout d'un ouvrage et d'un exemplaire.
+6. En quittant, sauvegarde automatique du catalogue et des
+   emprunts.
 
 ## 3. Regles metier
 - **BIB-02** : duree selon le type, etudiant 14 jours,
@@ -61,15 +69,37 @@ Acteur : le bibliothecaire, au comptoir.
         l'enseignant du socle n'a pas de matricule :
         identifiant ENS-001 attribue par l'annuaire
 
+    Ouvrage (entite du catalogue)
+        isbn, titre, auteur, annee
+        invariants : isbn non vide, annee plausible
+        doublon d'isbn refuse, numero d'exemplaire unique,
+        exemplaire d'un isbn inconnu refuse
+
+    Catalogue (service du domaine)
+        ouvrages et exemplaires (numero + isbn)
+        recherche par titre ou auteur, insensible a la casse
+        contientExemplaire(numero)
+
+    Bibliotheque (facade de fusion)
+        possede un Catalogue et un ServiceEmprunts
+        emprunter refuse un exemplaire absent du catalogue
+        exemplairesDisponibles(isbn) : catalogue moins emprunts
+        en cours
+        rechercher(texte), ajouterOuvrage, ajouterExemplaire
+
     ErreurBibliotheque derive de uin::ErreurUIN (ET-18)
-    Persistance : sauvegarderEmprunts, chargerEmprunts
+    Persistance : sauvegarderBibliotheque, chargerBibliotheque
+        (sauvegarderEmprunts / chargerEmprunts conserves)
 
 ## 5. Relations et propriete
 - Composition : ServiceEmprunts possede ses Emprunt par valeur
   dans un vector. Aucun pointeur proprietaire, aucun new manuel.
 - Association par identifiant : un Emprunt connait le
-  NumeroExemplaire et le matricule, pas les objets. Le lien avec
-  le catalogue se fera par ce numero lors de la fusion.
+  NumeroExemplaire et le matricule, pas les objets. C'est par ce
+  numero que Bibliotheque relie catalogue et emprunts, sans
+  coupler les deux services entre eux.
+- Composition : Bibliotheque possede son Catalogue et son
+  ServiceEmprunts par valeur.
 - Heritage : RegleEtudiant et RegleEnseignant derivent de
   RegleEmprunt ; ErreurBibliotheque derive de uin::ErreurUIN.
 - Dependance : ServiceEmprunts utilise la regle du type d'usager,
@@ -82,7 +112,8 @@ Acteur : le bibliothecaire, au comptoir.
 - Application : app/main.cpp, cible uin-bibliotheque, menu console,
   arguments --campus, --donnees, --aide, --version.
 - Bibliotheque CMake uincampus_bibliotheque liee a uincampus_core,
-  executable uin-bibliotheque, test test_bibliotheque_emprunts.
+  executable uin-bibliotheque, trois tests CTest : emprunts,
+  catalogue, fusion.
 
 ## 7. Decisions techniques
 - Dates en parametre, jamais l'horloge : les tests simulent le
@@ -97,9 +128,17 @@ Acteur : le bibliothecaire, au comptoir.
 - Strategie pour les regles : un nouveau type d'usager
   s'ajoute sans modifier le code des emprunts.
 
-## 8. Format du fichier des emprunts
+## 8. Format du fichier de donnees
+Version 2, ecrite par sauvegarderBibliotheque :
     {
-      "version": 1,
+      "version": 2,
+      "ouvrages": [
+        {"isbn": "978-0131103627", "titre": "Le langage C",
+         "auteur": "Kernighan et Ritchie", "annee": 1988}
+      ],
+      "exemplaires": [
+        {"numero": "EX-001", "isbn": "978-0131103627"}
+      ],
       "emprunts": [
         {"exemplaire": "EX-001", "matricule": "UIN-2026-001",
          "date_emprunt": "2026-12-27",
@@ -107,25 +146,37 @@ Acteur : le bibliothecaire, au comptoir.
          "date_retour_reel": null}
       ]
     }
+La version 1 (emprunts seuls, sans catalogue) reste lisible :
+chargerBibliotheque la charge avec un catalogue vide, et le
+programme repart alors du catalogue d'exemple en conservant les
+emprunts. Toute autre version est refusee. Coherence verifiee au
+chargement : un emprunt visant un exemplaire absent du catalogue
+est refuse quand le fichier contient un catalogue.
 
 ## 9. Tests
-modules/bibliotheque/tests/test_emprunts.cpp, cible
-test_bibliotheque_emprunts, enregistree dans CTest :
-ctest --test-dir build/modules/bibliotheque --output-on-failure
-Couverture : BIB-02 durees, BIB-03 quota et double emprunt,
-BIB-04 retard et suspension, cas limite de la penalite (jour
-meme et lendemain), annuaire du socle, prolongation,
-aller-retour JSON, fichier corrompu et date invalide refuses.
+Trois cibles enregistrees dans CTest :
+ctest --test-dir build --output-on-failure
+- test_bibliotheque_emprunts : BIB-02 durees, BIB-03 quota et
+  double emprunt, BIB-04 retard et suspension, cas limite de la
+  penalite (jour meme et lendemain), annuaire du socle,
+  prolongation, aller-retour JSON, fichier corrompu et date
+  invalide refuses.
+- test_bibliotheque_catalogue : BIB-01 ajouts, doublons et
+  invariants, lien exemplaire vers ouvrage,
+  BIB-05 recherche insensible a la casse.
+- test_bibliotheque_fusion : emprunt refuse si exemplaire absent
+  du catalogue, exemplaires disponibles, aller-retour persistance
+  complet (catalogue, exemplaires, emprunts) et lecture de
+  l'ancien format version 1.
 
 ## 10. Planning et roles
 - Membre 1, emprunts : BIB-02 a BIB-04, prolongation,
   persistance, menu, tests, branche feature/emprunts.
 - Membre 2, catalogue : BIB-01 et BIB-05, sa propre branche.
-- Fusion : branche commune, classe Bibliotheque reliant
-  catalogue et emprunts par le NumeroExemplaire, demonstration
-  complete, relecture croisee avant la soutenance.
+- Fusion : classe Bibliotheque reliant catalogue et emprunts par
+  le NumeroExemplaire, menu branche dessus (PR #2), persistance
+  du catalogue en format version 2 (PR #3).
 
 ## 11. Reste a faire
-- Partie catalogue, puis fusion des deux branches.
-- Classe Bibliotheque commune et branchement des deux parties.
 - Demonstration complete sur le programme fusionne.
+- Relecture croisee avant la soutenance.
