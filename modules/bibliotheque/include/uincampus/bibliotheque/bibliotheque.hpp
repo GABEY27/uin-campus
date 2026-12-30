@@ -54,6 +54,7 @@ public:
 
     // Restauration au demarrage : emprunts relus depuis le fichier.
     void restaurerEmprunts(ServiceEmprunts emprunts) { emprunts_ = std::move(emprunts); }
+    void restaurerCatalogue(Catalogue catalogue) { catalogue_ = std::move(catalogue); }
 
     [[nodiscard]] const Catalogue& catalogue() const noexcept { return catalogue_; }
     [[nodiscard]] const ServiceEmprunts& emprunts() const noexcept { return emprunts_; }

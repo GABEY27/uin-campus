@@ -138,17 +138,23 @@ int main(int argc, char* argv[]) {
 
     try {
         const AnnuaireUsagers annuaire{uin::charger(fichierCampus)};
-        Bibliotheque bibliotheque = bibliothequeExemple();
+        Bibliotheque bibliotheque;
         if (std::filesystem::exists(fichierDonnees)) {
-            ServiceEmprunts service = chargerEmprunts(fichierDonnees);
-            for (const Emprunt& e : service.emprunts()) {
+            bibliotheque = chargerBibliotheque(fichierDonnees);
+            for (const Emprunt& e : bibliotheque.emprunts().emprunts()) {
                 if (!annuaire.trouver(e.matricule()).has_value()) {
                     throw uin::FormatInvalide{fichierDonnees.string()
                                               + " : usager inconnu "
                                               + e.matricule()};
                 }
             }
-            bibliotheque.restaurerEmprunts(std::move(service));
+        }
+        if (bibliotheque.catalogue().ouvrages().empty()) {
+            // Premier lancement, ou ancien fichier sans catalogue :
+            // on part du catalogue d'exemple, emprunts conserves.
+            ServiceEmprunts emprunts = bibliotheque.emprunts();
+            bibliotheque = bibliothequeExemple();
+            bibliotheque.restaurerEmprunts(std::move(emprunts));
         }
 
         std::cout << "Bibliotheque universitaire - catalogue et emprunts\n"
@@ -171,8 +177,8 @@ int main(int argc, char* argv[]) {
             try {
                 switch (choix) {
                 case 0:
-                    sauvegarderEmprunts(bibliotheque.emprunts(), fichierDonnees);
-                    std::cout << "Emprunts sauvegardes dans "
+                    sauvegarderBibliotheque(bibliotheque, fichierDonnees);
+                    std::cout << "Donnees sauvegardees dans "
                               << fichierDonnees << ".\n";
                     return 0;
                 case 1:

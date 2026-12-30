@@ -1,10 +1,13 @@
 // Test de fusion catalogue + emprunts via la classe Bibliotheque.
 #include <cassert>
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
 #include "uincampus/bibliotheque/bibliotheque.hpp"
+#include "uincampus/bibliotheque/persistence_emprunts.hpp"
 
 namespace {
 using namespace std::chrono;
@@ -40,6 +43,31 @@ int main() {
 
     bibliotheque.rendre(NumeroExemplaire{"EX-001"}, jour);
     assert(bibliotheque.estDisponible(NumeroExemplaire{"EX-001"}));
+
+    // Aller-retour persistance : catalogue, exemplaires et emprunts.
+    const std::filesystem::path chemin =
+        std::filesystem::temp_directory_path() / "uin-test-bibliotheque.json";
+    sauvegarderBibliotheque(bibliotheque, chemin);
+    Bibliotheque rechargee = chargerBibliotheque(chemin);
+    assert(rechargee.rechercher("langage").size() == 1);
+    assert(rechargee.exemplairesDisponibles("978-0131103627").size() == 2);
+    assert(rechargee.emprunts().emprunts().size() == 1);
+    assert(rechargee.emprunts().emprunts().front().dateRetourReel().has_value());
+    std::filesystem::remove(chemin);
+
+    // Ancien format (version 1) : emprunts seuls, catalogue vide.
+    {
+        std::ofstream sortie{chemin};
+        sortie << R"({"version":1,"emprunts":[{"exemplaire":"EX-001",)"
+                  R"("matricule":"ETU-001",)"
+                  R"("date_emprunt":"2026-12-29",)"
+                  R"("date_retour_prevue":"2027-01-12",)"
+                  R"("date_retour_reel":null}]} )";
+    }
+    Bibliotheque ancienne = chargerBibliotheque(chemin);
+    assert(ancienne.catalogue().ouvrages().empty());
+    assert(ancienne.emprunts().emprunts().size() == 1);
+    std::filesystem::remove(chemin);
 
     std::cout << "Fusion catalogue et emprunts : OK\n";
     return 0;
