@@ -1,5 +1,16 @@
 # Dossier de conception - Sujet 1, bibliotheque universitaire
 
+## Equipe
+
+- Universite : Universite Islamique au Niger
+- Classe : Info 2
+- Projet : Sujet 1 - Bibliotheque universitaire
+- Membre 1 : GABEY Chaibou Abdoul Nasser, matricule Info-2504051, GitHub GABEY27
+    - Partie : emprunts, BIB-02 a BIB-04, prolongation, persistance et menu
+- Membre 2 : SEIDI Mohamed Abdourahmane Mohamed, matricule Info-2504080, GitHub m-7hamou227
+    - Partie : catalogue, BIB-01 et BIB-05, ouvrages, exemplaires et recherche
+- Fusion commune : classe Bibliotheque, menu commun et persistance JSON version 2
+
 ## 1. Perimetre
 Module `modules/bibliotheque`, espace de noms `uin::bibliotheque`,
 socle UIN-Campus non modifie. Socle fonctionnel vise en entier :
@@ -170,9 +181,9 @@ ctest --test-dir build --output-on-failure
   l'ancien format version 1.
 
 ## 10. Planning et roles
-- Membre 1, emprunts : BIB-02 a BIB-04, prolongation,
+- GABEY Chaibou Abdoul Nasser (GitHub GABEY27), emprunts : BIB-02 a BIB-04, prolongation,
   persistance, menu, tests, branche feature/emprunts.
-- Membre 2, catalogue : BIB-01 et BIB-05, sa propre branche.
+- SEIDI Mohamed Abdourahmane Mohamed (GitHub m-7hamou227), catalogue : BIB-01 et BIB-05, sa propre branche.
 - Fusion : classe Bibliotheque reliant catalogue et emprunts par
   le NumeroExemplaire, menu branche dessus (PR #2), persistance
   du catalogue en format version 2 (PR #3).
