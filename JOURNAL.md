@@ -60,3 +60,8 @@
   conversation qui renumerote les listes collees (0 devient
   10 apres 9). Verifie aux octets pres avec od -c, le menu
   affiche bien "0. Quitter".
+
+## Demonstration complete
+- scripts/demo.sh : enchaine gestion academique et bibliotheque.
+- Verifie en build/ et build/debug (BUILD_DIR), code retour 0.
+- Reste a faire : plus que la relecture croisee.
