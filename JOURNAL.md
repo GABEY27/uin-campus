@@ -51,3 +51,12 @@
   ecrivait date_retour_reel en tableau a un element.
 - Dossier de conception mis a jour (format v2, tests, etat
   d'avancement).
+- Test manuel de bout en bout du menu bibliotheque (scenario
+  scripte) : emprunt etudiant 14 jours, rapport de retard
+  (16 jours au 2026-10-01), prolongation +14 jours, retour,
+  export CSV, sauvegarde et relecture des emprunts au
+  redemarrage. Tout conforme.
+- Fausse alerte "10. Quitter" : c'est l'affichage de la
+  conversation qui renumerote les listes collees (0 devient
+  10 apres 9). Verifie aux octets pres avec od -c, le menu
+  affiche bien "0. Quitter".
