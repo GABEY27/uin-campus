@@ -178,5 +178,4 @@ ctest --test-dir build --output-on-failure
   du catalogue en format version 2 (PR #3).
 
 ## 11. Reste a faire
-- Demonstration complete sur le programme fusionne.
 - Relecture croisee avant la soutenance.
