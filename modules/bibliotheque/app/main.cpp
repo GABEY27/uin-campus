@@ -12,7 +12,7 @@
 #include <iostream>
 #include <string>
 
-#include "uincampus/bibliotheque/catalogue.hpp"
+#include "uincampus/bibliotheque/bibliotheque.hpp"
 #include "uincampus/bibliotheque/persistence_emprunts.hpp"
 #include "uincampus/bibliotheque/usagers.hpp"
 #include "uincampus/erreurs.hpp"
@@ -94,8 +94,8 @@ void afficherOuvrage(const Catalogue& catalogue, const Ouvrage& o) {
     std::cout << '\n';
 }
 
-Catalogue catalogueExemple() {
-    Catalogue catalogue;
+Bibliotheque bibliothequeExemple() {
+    Bibliotheque catalogue;
     catalogue.ajouterOuvrage(Ouvrage{"978-0131103627", "Le langage C", "Kernighan et Ritchie", 1988});
     catalogue.ajouterOuvrage(Ouvrage{"978-0321563842", "The C++ Programming Language", "Stroustrup", 2013});
     catalogue.ajouterOuvrage(Ouvrage{"978-0262033848", "Introduction to Algorithms", "Cormen et al.", 2009});
@@ -138,9 +138,9 @@ int main(int argc, char* argv[]) {
 
     try {
         const AnnuaireUsagers annuaire{uin::charger(fichierCampus)};
-        ServiceEmprunts service;
+        Bibliotheque bibliotheque = bibliothequeExemple();
         if (std::filesystem::exists(fichierDonnees)) {
-            service = chargerEmprunts(fichierDonnees);
+            ServiceEmprunts service = chargerEmprunts(fichierDonnees);
             for (const Emprunt& e : service.emprunts()) {
                 if (!annuaire.trouver(e.matricule()).has_value()) {
                     throw uin::FormatInvalide{fichierDonnees.string()
@@ -148,13 +148,13 @@ int main(int argc, char* argv[]) {
                                               + e.matricule()};
                 }
             }
+            bibliotheque.restaurerEmprunts(std::move(service));
         }
 
-        Catalogue catalogue = catalogueExemple();
         std::cout << "Bibliotheque universitaire - catalogue et emprunts\n"
                   << annuaire.usagers().size() << " usagers, "
-                  << service.emprunts().size() << " emprunts charges, "
-                  << catalogue.ouvrages().size() << " ouvrages au catalogue.\n";
+                  << bibliotheque.emprunts().emprunts().size() << " emprunts charges, "
+                  << bibliotheque.catalogue().ouvrages().size() << " ouvrages au catalogue.\n";
 
         while (true) {
             std::cout << "\n1. Lister les usagers\n"
@@ -171,7 +171,7 @@ int main(int argc, char* argv[]) {
             try {
                 switch (choix) {
                 case 0:
-                    sauvegarderEmprunts(service, fichierDonnees);
+                    sauvegarderEmprunts(bibliotheque.emprunts(), fichierDonnees);
                     std::cout << "Emprunts sauvegardes dans "
                               << fichierDonnees << ".\n";
                     return 0;
@@ -187,10 +187,7 @@ int main(int argc, char* argv[]) {
                     }
                     const NumeroExemplaire exemplaire{
                         uin::lireTexteNonVide("Numero d'exemplaire : ")};
-                    if (!catalogue.contientExemplaire(exemplaire)) {
-                        throw ErreurBibliotheque{"exemplaire absent du catalogue : " + exemplaire.valeur()};
-                    }
-                    const Emprunt& e = service.emprunter(
+                    const Emprunt& e = bibliotheque.emprunter(
                         exemplaire, id, usager->type, lireDate("Date d'emprunt"));
                     std::cout << "Emprunt enregistre, retour prevu le "
                               << dateEnTexte(e.dateRetourPrevue()) << ".\n";
@@ -199,7 +196,7 @@ int main(int argc, char* argv[]) {
                 case 3: {
                     const NumeroExemplaire exemplaire{
                         uin::lireTexteNonVide("Numero d'exemplaire : ")};
-                    service.rendre(exemplaire, lireDate("Date de retour"));
+                    bibliotheque.rendre(exemplaire, lireDate("Date de retour"));
                     std::cout << "Retour enregistre.\n";
                     break;
                 }
@@ -207,7 +204,7 @@ int main(int argc, char* argv[]) {
                     const NumeroExemplaire exemplaire{
                         uin::lireTexteNonVide("Numero d'exemplaire : ")};
                     const Emprunt* enCours = nullptr;
-                    for (const Emprunt& e : service.emprunts()) {
+                    for (const Emprunt& e : bibliotheque.emprunts().emprunts()) {
                         if (e.numeroExemplaire() == exemplaire && !e.estRendu()) {
                             enCours = &e;
                         }
@@ -217,13 +214,13 @@ int main(int argc, char* argv[]) {
                             "exemplaire non emprunte : " + exemplaire.valeur()};
                     }
                     const auto usager = annuaire.trouver(enCours->matricule());
-                    service.prolonger(exemplaire, usager->type);
+                    bibliotheque.prolonger(exemplaire, usager->type);
                     std::cout << "Emprunt prolonge.\n";
                     break;
                 }
                 case 5: {
                     int nombre = 0;
-                    for (const Emprunt& e : service.emprunts()) {
+                    for (const Emprunt& e : bibliotheque.emprunts().emprunts()) {
                         if (!e.estRendu()) {
                             afficherEmprunt(e, aujourdHui());
                             ++nombre;
@@ -237,7 +234,7 @@ int main(int argc, char* argv[]) {
                 case 6: {
                     const Date jour = lireDate("Date du rapport");
                     int nombre = 0;
-                    for (const Emprunt& e : service.emprunts()) {
+                    for (const Emprunt& e : bibliotheque.emprunts().emprunts()) {
                         if (!e.estRendu() && e.estEnRetard(jour)) {
                             afficherEmprunt(e, jour);
                             ++nombre;
@@ -249,14 +246,14 @@ int main(int argc, char* argv[]) {
                 case 7: {
                     const std::string chemin =
                         uin::lireTexteNonVide("Fichier CSV a creer : ");
-                    exporterCSV(service, chemin);
+                    exporterCSV(bibliotheque.emprunts(), chemin);
                     std::cout << "Export ecrit dans " << chemin << ".\n";
                     break;
                 }
                 case 8: {
                     const std::string terme = uin::lireTexte("Recherche (titre ou auteur, vide = tout) : ");
-                    const auto resultats = catalogue.rechercher(terme);
-                    for (const Ouvrage& o : resultats) afficherOuvrage(catalogue, o);
+                    const auto resultats = bibliotheque.rechercher(terme);
+                    for (const Ouvrage& o : resultats) afficherOuvrage(bibliotheque.catalogue(), o);
                     std::cout << resultats.size() << " ouvrage(s) trouve(s).\n";
                     break;
                 }
@@ -266,8 +263,8 @@ int main(int argc, char* argv[]) {
                     const std::string auteur = uin::lireTexteNonVide("Auteur : ");
                     const int annee = uin::lireEntier("Annee : ", 1450, 2100);
                     const NumeroExemplaire exemplaire{uin::lireTexteNonVide("Numero d'exemplaire : ")};
-                    catalogue.ajouterOuvrage(Ouvrage{isbn, titre, auteur, annee});
-                    catalogue.ajouterExemplaire(exemplaire, isbn);
+                    bibliotheque.ajouterOuvrage(Ouvrage{isbn, titre, auteur, annee});
+                    bibliotheque.ajouterExemplaire(exemplaire, isbn);
                     std::cout << "Ouvrage ajoute au catalogue.\n";
                     break;
                 }
